@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve devhq installation root (handles symlinks)
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+DEVHQ_ROOT="$(cd -P "$(dirname "$SOURCE")/.." && pwd)"
+
+# Find bun
+if [ -x "$HOME/.bun/bin/bun" ]; then
+  BUN="$HOME/.bun/bin/bun"
+elif command -v bun &>/dev/null; then
+  BUN="$(command -v bun)"
+else
+  echo "Error: bun is required. Install: curl -fsSL https://bun.sh/install | bash"
+  exit 1
+fi
+
+exec "$BUN" run "$DEVHQ_ROOT/src/index.ts" "$@"

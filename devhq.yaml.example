@@ -1,0 +1,41 @@
+# Example project configuration — place at the root of your git repository as `devhq.yaml`
+# Or run `devhq init` inside your repo to auto-detect services and generate one.
+
+project:
+  name: roastery-web
+  workspaces_dir: ~/workspaces/roastery-web
+  base_branch: main
+  max_workspaces: 6
+  # Optional: copy gitignored local files into every new worktree
+  sync_files:
+    - .env.local
+
+services:
+  api:
+    path: ./api
+    port: 4000
+    # addressable: true allocates a unique port per workspace (30000..30999)
+    # and registers https://api.<workspace>.dev.localhost in Caddy.
+    addressable: true
+    install: bun install
+    start: bun run dev --port {{port}}
+    health:
+      url: http://127.0.0.1:{{port}}/health
+      timeout: 15
+    env:
+      PORT: "{{port}}"
+      NODE_ENV: development
+
+  web:
+    path: ./web
+    port: 3000
+    addressable: true
+    depends_on: [api]
+    install: bun install
+    start: bun run dev -- --port {{port}} --host 0.0.0.0
+    # Optional: env keys whose localhost URLs get rewritten when LAN previews are enabled
+    browser_env:
+      - VITE_API_URL
+    env:
+      PORT: "{{port}}"
+      VITE_API_URL: "http://127.0.0.1:{{api.port}}"

@@ -1,0 +1,45 @@
+# Global devhq user configuration — place at ~/.devhq/config.yaml
+# All fields are optional; defaults are shown below.
+
+# Prefix for newly generated ticket slugs (e.g. "acme-1", "acme-2").
+org: devhq
+
+# Base domain for local Caddy workspace URLs (<service>.<workspace>.<base_domain>).
+base_domain: dev.localhost
+
+# Bind address for `devhq serve` and `devhq ui` (file-only setting).
+# Keep "127.0.0.1" for local-only access, or set "0.0.0.0" on a trusted private LAN.
+serve_host: "127.0.0.1"
+
+# Require QR-paired device cookies for mutating requests from non-loopback devices (file-only).
+require_pairing: false
+
+# Minimum free RAM (MB, Linux /proc/meminfo MemAvailable) required before launching
+# services or agents. Set to 0 to disable the memory gate.
+min_free_memory_mb: 1024
+
+# Suppress "merged workspaces ready to clean" nudges in CLI output.
+quiet_nudges: false
+
+# Default coding-agent harness and optional model for `devhq orchestrator start`.
+# Supported harnesses: claude, codex, pi, agy. Leave orchestrator_model empty for harness default.
+orchestrator_harness: claude
+orchestrator_model: ""
+
+# Optional LAN previews (<ticket>--<service>.<lan-ip>.sslip.io:8580 or wildcard TLS domain).
+# File-only setting — disabled by default.
+previews: false
+preview_domain: ""
+# preview_port: 8580
+
+# Optional external preview domains whose subdomains the Chrome extension may bind & annotate.
+# File-only setting — empty by default.
+preview_domains: []
+# preview_domains:
+#   - dev.example.com
+
+# Optional extra local directories allowed in the Chrome Side Panel read-only file drawer.
+# File-only setting — empty by default (registered repos & local workspaces are always allowed).
+preview_roots: []
+# preview_roots:
+#   - ~/notes

@@ -1,0 +1,14 @@
+node_modules/
+.bun/
+.devhq/
+.claude/
+~/
+.DS_Store
+dist/
+*.db
+*.db-wal
+*.db-shm
+# Per-workspace .env file written by `devhq svc start` for the addressable
+# ui service. Workspace-local; never source-controlled.
+.env
+extension/dist/

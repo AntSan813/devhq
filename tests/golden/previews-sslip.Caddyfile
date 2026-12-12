@@ -1,0 +1,42 @@
+# devhq-managed — regenerated on every workspace/service change.
+# Edit devhq.yaml or workspace state, then run `devhq daemon reload`.
+
+{
+	local_certs
+	auto_https disable_redirects
+	admin localhost:2019
+}
+
+https://api.badge.dev.localhost {
+	tls internal
+	reverse_proxy 127.0.0.1:30002
+}
+
+https://web.badge.dev.localhost {
+	tls internal
+	reverse_proxy 127.0.0.1:30001
+}
+
+# Phone previews: each ticket's running services at <ticket>--<service>.192-168-0-10.sslip.io,
+# from the home network only. Any other host under it answers 404.
+http://*.192-168-0-10.sslip.io:8580 {
+	bind 192.168.0.10
+	@devhq-12--api host devhq-12--api.192-168-0-10.sslip.io
+	handle @devhq-12--api {
+		reverse_proxy 127.0.0.1:30002 {
+			header_up Host localhost:30002
+		}
+	}
+	@devhq-12--web host devhq-12--web.192-168-0-10.sslip.io
+	handle @devhq-12--web {
+		reverse_proxy 127.0.0.1:30001 {
+			header_up Host localhost:30001
+		}
+	}
+	handle {
+		respond "devhq has no preview at this address." 404
+	}
+	handle_errors {
+		respond "devhq's preview here isn't answering: its service isn't running." 502
+	}
+}

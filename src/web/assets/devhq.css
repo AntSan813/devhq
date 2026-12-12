@@ -1,0 +1,1490 @@
+/* devhq Control Room theme: warm nautical chart palette. One set of tokens; 390 px first, one breakpoint at 900 px of container width. */
+
+@font-face{font-family:"Libre Franklin";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/libre-franklin-400.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/libre-franklin-500.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/libre-franklin-600.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/libre-franklin-700.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/courier-prime-400.woff2) format("woff2")}
+@font-face{font-family:"Courier Prime";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/courier-prime-700.woff2) format("woff2")}
+
+:root{
+  --bg:#e7f1f4; --surface:#fdfdf8; --band:#cde4ee;
+  --ink:#0c0c0c; --ink-2:#56646c; --ink-3:#2f4550;
+  --hair:#6f97ab; --attention:#a3238e; --mine:#f5e8b4; --fog:#5c6c76; --screen:#10181c; --screen-text:#eaf2f5;
+  --teal:#0f766e; --teal-ink:#115e59; --teal-bg:#ccfbf1; --teal-soft:#ebf7f5; --ok:#0f766e;
+  --cobalt:#2350b8; --amber:#b26a00; --crimson:#b42335;
+  --font-ui:"Libre Franklin","Franklin Gothic Medium",Arial,sans-serif;
+  --font-typed:"Courier Prime","Courier New",monospace;
+  --hatch:repeating-linear-gradient(135deg,transparent 0 3px,var(--hair) 3px 4px);
+  --grid:repeating-linear-gradient(0deg,transparent 0 27px,rgb(111 151 171/.3) 27px 28px),repeating-linear-gradient(90deg,transparent 0 27px,rgb(111 151 171/.3) 27px 28px);
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230c0c0c' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%;interpolate-size:allow-keywords;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font-ui)}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+select{appearance:none;-webkit-appearance:none;min-height:36px;min-width:0;max-width:100%;padding:5px 28px 5px 10px;border:1px solid var(--ink);border-radius:0;background:var(--surface) var(--select-arrow) no-repeat right 9px center;color:var(--ink);font:500 13.5px/1.35 var(--font-ui);cursor:pointer;transition:background-color .13s ease,border-color .13s ease,box-shadow .13s ease}
+select:hover:not(:disabled){background-color:var(--band)}
+select:disabled{color:var(--ink-2);border-color:var(--hair);cursor:default;opacity:.75}
+:focus-visible{outline:2px solid var(--attention);outline-offset:2px}
+.typed,code,time{font-family:var(--font-typed)}
+/* when()'s weekday ("Sun 16:40") sits inline unless a place sets it on its own line (.ev, the Chart's time). */
+time small{margin-right:.35em;font-size:inherit}
+.label{font:600 10.5px/1.4 var(--font-ui);letter-spacing:.08em;text-transform:uppercase}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:10px;top:-60px;z-index:80;padding:8px 14px;background:var(--ink);color:var(--surface);font-weight:700;text-decoration:none}
+.skip:focus{top:10px}
+
+/* ── the sheet ───────────────────────────────────────────────────────── */
+.page{container-type:inline-size;container-name:page;overflow-x:clip}
+.app{margin:10px;background:var(--surface);border:1.5px solid var(--ink);overflow-x:clip}
+main{display:block;outline:none}
+.top{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 14px;border-bottom:1.5px solid var(--ink)}
+.logo{display:flex;align-items:center;gap:8px;min-height:44px;text-decoration:none;font:700 15px/1 var(--font-typed)}
+.logo svg{width:26px;height:26px}
+.top h1{margin:0 auto 0 4px;font:700 20px/1 var(--font-ui);letter-spacing:.14em;text-transform:uppercase}
+.top nav{display:none;gap:6px}
+.navlink{display:inline-flex;align-items:center;min-height:32px;padding:3px 12px;border:1px solid var(--ink);background:var(--surface);font:600 11px/1.5 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+.navlink[aria-current],.tabs a[aria-current]{background:var(--ink);color:var(--surface);text-decoration:underline;text-underline-offset:3px}
+/* F11: Settings, the one utility link, at the bar's right end: a gear in a 44 px target below 900 px, the word as a flat button from it. */
+.util{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin-right:-8px;color:var(--ink);text-decoration:none}
+.util svg{width:24px;height:24px}
+.i-gear{fill:none;stroke:currentColor}
+.util-word{display:none}
+.util[aria-current] svg{background:var(--ink);color:var(--surface);outline:3px solid var(--ink)}
+/* Below 360 px the word beside the mark goes, so the bar still holds its title and the gear. */
+@container page (max-width: 359px){.logo-word{display:none}}
+
+/* ── banners (1.4) ───────────────────────────────────────────────────── */
+.banners:empty{display:none}
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:9px 14px;border-bottom:1.5px solid var(--ink);background:var(--band);color:var(--ink);font-size:14px}
+.banner p{margin:0;flex:1 1 240px;min-width:0}
+.banner code{display:inline-block;max-width:100%;padding:1px 6px;background:var(--surface);border:1px solid var(--hair);overflow-wrap:anywhere;font-size:13px}
+
+/* ── buttons (11.1) ──────────────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 13px;border:1.5px solid var(--ink);background:var(--ink);color:var(--surface);font:700 11px/1.5 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;white-space:nowrap;box-shadow:3px 3px 0 var(--hair);transition:transform .11s cubic-bezier(.22,1,.36,1),box-shadow .11s cubic-bezier(.22,1,.36,1),background-color .13s ease,color .13s ease,border-color .13s ease}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--hair)}
+.btn.ghost{background:var(--surface);color:var(--ink)}
+.btn.sm{min-height:32px;padding:5px 10px;box-shadow:2px 2px 0 var(--hair)}
+.btn.flat{min-height:32px;padding:5px 10px;border-width:1px;box-shadow:none}
+.btn.flat:active{transform:none}
+.btn.off,.btn:disabled{background:var(--surface);color:var(--ink-2);border-color:var(--ink-2);box-shadow:none;cursor:default;transform:none}
+.lnk{all:unset;display:inline-flex;align-items:center;min-height:32px;font-size:13px;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;overflow-wrap:anywhere}
+.lnk:focus-visible{outline:2px solid var(--attention);outline-offset:2px}
+
+/* ── Ledger boxes (Settings' stats) ──────────────────────────────────── */
+.glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border-bottom:1.5px solid var(--ink)}
+.glance>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:6px 10px 8px;border-left:1px solid var(--ink)}
+.glance>div:first-child{border-left:0}
+/* A long label wraps rather than being cut off; its figure keeps to the box's foot, level with its neighbours'. */
+.glance dt{line-height:1.25;overflow-wrap:anywhere}
+.glance dd{margin:auto 0 0;font:700 18px/1.3 var(--font-typed)}
+
+/* ── The Deck's rail (2.1): one 38 px status line under the top bar ──── */
+/* Counts on the left, only those above zero; fuel and the Key on the right. On a phone the right side wraps beneath. */
+.rail{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;min-height:38px;padding:4px 12px;border-bottom:1.5px solid var(--ink);background:var(--surface)}
+.rail-now{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:0;min-width:0}
+.rail-pill{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:0 9px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);font:600 12px/1 var(--font-ui);text-decoration:none;white-space:nowrap}
+.rail-pill b{font:700 12px/1 var(--font-ui);font-variant-numeric:tabular-nums}
+.rail-pill.attn{border-color:var(--attention);background:var(--attention);color:#fff}
+.rail-pill.sailing{gap:7px;padding-left:10px;border-color:var(--teal);background:var(--teal-soft);color:var(--teal-ink)}
+.rail-pill.sailing .sdot{margin-right:2px}
+.rail-pill.shipped{border-color:var(--teal);background:var(--teal-bg);color:var(--teal-ink);font-family:var(--font-typed)}
+a.rail-pill:hover{text-decoration:underline;text-underline-offset:2px}
+a.rail-pill:focus-visible{outline:2px solid var(--attention);outline-offset:2px}
+.rail-pill.attn:focus-visible{outline-color:var(--ink)}
+.rail-quiet{font-size:12.5px;color:var(--ink-3)}
+.rail-end{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-left:auto;min-width:0}
+/* Fuel: one compact figure per harness (2.1, M2), side by side on the single status rail line on desktop, wrapping only on narrow screens. */
+.rail-fuel{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-width:0;font:400 12px/1.4 var(--font-ui)}
+.rail-fuel .label{color:var(--ink-3)}
+.rail-fuel .gauge{align-items:center;gap:5px;white-space:nowrap}
+.rail-fuel .gauge>i{width:24px;height:8px}
+.rail .rail-key{width:28px;min-height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.rail-key-ico{display:block;flex:none}
+@container page (min-width: 760px){
+  .rail{flex-wrap:nowrap;gap:0 12px}
+  .rail-now,.rail-end,.rail-fuel{flex-wrap:nowrap}
+}
+/* The Gauge (ui-spec 5): a track and its fill, then the words, which carry the numbers (A3). Unknown is hatched, never empty. */
+.gauge{display:flex;align-items:baseline;gap:8px;min-width:0}
+.gauge>i{flex:none;display:inline-block;width:42px;height:9px;border:1px solid var(--ink);background:linear-gradient(var(--ink),var(--ink)) left/var(--v,0%) 100% no-repeat}
+.gauge.unknown>i{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--hair) 3px 4px)}
+.gauge.high>i{border-width:2px}
+.gauge>span{min-width:0;overflow-wrap:anywhere}
+.gauge b{font-weight:700}
+.unknown{color:var(--ink-2)}
+
+.sec-h{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:7px 14px;background:var(--band);border-bottom:1px solid var(--ink)}
+.sec-h h2{margin:0;font:700 16px/1.3 var(--font-ui);outline:none}
+.sec-h p{margin:0;font-size:13px;color:var(--ink-3)}
+.sec-h .end{margin-left:auto}
+[data-region]{transition:opacity .2s}
+[data-region].loading{opacity:.55}
+
+/* ── The water: the waiting cards and the sea on one canvas ──────────── */
+/* Two live regions, one chart grid behind both: no band or border between what needs him and what sails. */
+.deck-sea-shell{border-bottom:1.5px solid var(--ink);background:var(--grid),var(--bg)}
+
+/* ── Waiting on you (3) ──────────────────────────────────────────────── */
+.sigs{display:grid;gap:14px;margin:0;padding:14px 16px 18px 12px;list-style:none}
+.fold .sigs{background:var(--bg)}
+/* Tidy: a quiet fold right under the rail, above the water. */
+.waiting>.tidy{border-top:0;border-bottom:1px solid var(--hair)}
+.waiting>.tidy>summary{min-height:36px;font-size:13px}
+.waiting>.more{border-bottom:1px solid var(--hair)}
+.sig{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;min-width:0;padding:12px 14px 14px 10px;background:var(--surface);border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--hair);transition:transform .36s cubic-bezier(.5,0,.85,.45),opacity .36s}
+.sig.arrive{animation:arrive .16s ease-out}
+.sig.gone{transform:translateX(112%) rotate(4deg);opacity:0}
+.sig::after{content:attr(data-stamp);position:absolute;right:14px;top:10px;padding:2px 10px;border:3px solid var(--ink);background:var(--surface);color:var(--ink);font:700 16px/1.3 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;transform:rotate(-7deg) scale(1.7);opacity:0;pointer-events:none;transition:transform .16s ease-out,opacity .12s}
+.sig.stamped::after{opacity:1;transform:rotate(-7deg) scale(1)}
+.crest{position:relative;display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--hair);background:var(--band);color:var(--ink);--jib:var(--hair);--sail:var(--surface)}
+.crest svg{width:32px;height:35px}
+.bdg{position:absolute;right:-3px;top:-3px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 3px;border-radius:10px;background:var(--attention);color:#fff;font:700 12px/1 var(--font-ui);box-shadow:0 0 0 2px var(--surface)}
+.bdg.ink{background:var(--ink)}
+.sig-b{display:grid;gap:7px;min-width:0}
+/* W9: the kind and the time share the first line, the time at its right end; "who" wraps beneath the kind, so times line up down the list. */
+.sig-b>header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 8px;font-size:13px;color:var(--ink-2)}
+.sig-b>header .kw{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-width:0}
+.sig-b>header .kw>span:last-child{overflow-wrap:anywhere}
+.sig-b>header>time,.sig-b>header>.unknown{font-size:12.5px;line-height:32px;white-space:nowrap}
+.word{all:unset;display:inline-flex;align-items:center;min-height:32px;cursor:pointer}
+.word:focus-visible{outline:2px solid var(--attention);outline-offset:0}
+.kind{display:inline-block;padding:2px 15px 2px 9px;background:var(--ink);color:var(--surface);font:700 11px/1.5 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 50%,100% 100%,0 100%)}
+.kind.attn{background:var(--attention)}
+.sig h3{margin:0;font:700 17px/1.25 var(--font-ui);overflow-wrap:anywhere}
+.sig h3 a{text-decoration:none}
+.sig h3 a:hover{text-decoration:underline}
+.voy{margin:0;font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}
+.says{margin:0;font-size:14px}
+.q{margin:0;padding:6px 10px;border-left:3px solid var(--attention);font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
+.finished .q,.review .q,.boatcard .q{border-left-color:var(--hair)}
+.opts{margin:0;font-size:13.5px;color:var(--ink-2)}
+.cmd{display:block;max-width:100%;margin:0;padding:7px 10px;background:var(--screen);color:var(--screen-text);font:400 12.5px/1.5 var(--font-typed);white-space:pre-wrap;overflow-wrap:anywhere}
+.from,.dest{margin:0;font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.acts form{display:contents}
+.err{margin:0;padding:4px 8px;border-left:3px solid var(--attention);font-size:13px;color:var(--attention)}
+.fold{border-top:1px solid var(--hair);background:var(--surface)}
+.fold>summary{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;cursor:pointer;font-size:14px;list-style:none}
+.fold>summary::-webkit-details-marker{display:none}
+/* Fold: a small ink triangle before the label, pointing right when closed and down when open. */
+.fold>summary::before{content:"";flex:none;width:0;height:0;margin-right:2px;border-left:7px solid var(--ink);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;transition:transform .18s cubic-bezier(.22,1,.36,1)}
+.fold[open]>summary::before{transform:rotate(90deg)}
+.fold>summary span{color:var(--ink-2)}
+.fold[open]>summary{border-bottom:1px solid var(--hair)}
+.fold>ul{margin:0;padding:0;list-style:none}
+.fold .sigs{border-bottom:0}
+.tidy li{position:relative;display:grid;gap:6px;padding:9px 14px;border-bottom:1px solid var(--hair);font-size:14px}
+/* A Tidy line done: stamped with what he did ("Removed"), as a card is, until the refresh takes it away. */
+.tidy li.stamped::after{content:attr(data-stamp);position:absolute;right:14px;top:8px;padding:1px 8px;border:2px solid var(--ink);background:var(--surface);font:700 12px/1.3 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;transform:rotate(-6deg);animation:arrive .16s ease-out}
+.tidy li:last-child{border-bottom:0}
+.tidy li>p{margin:0;min-width:0;overflow-wrap:anywhere}
+.tidy li>.btn{justify-self:start}
+.tidy form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tidy input{min-height:36px;min-width:0;flex:1 1 160px;padding:4px 8px;border:1px solid var(--ink);background:var(--surface)}
+.tidy label{font-size:13px;color:var(--ink-2)}
+/* The sessions a restart took: one item, each session a row with its move. */
+.tidy ul.back{margin:0;padding:0;list-style:none}
+.tidy ul.back li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:0}
+/* A Start or Resume, with W27's line beneath it saying what it will start. */
+.tidy .go{display:grid;gap:2px;justify-items:start}
+/* The calm sea (W15): a framed card about 96 px tall, the lighthouse to the left of its words, so the projects stay in view. */
+.allclear{display:flex;align-items:center;justify-content:center;gap:4px 16px;margin:12px 12px 0;padding:8px 16px;background:var(--surface);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--hair)}
+.allclear svg{flex:none;display:block;width:136px;height:71px}
+.allclear-t{display:grid;gap:3px;min-width:0}
+.allclear strong{font:700 15px/1.2 var(--font-ui);letter-spacing:.08em;text-transform:uppercase}
+.allclear span{font-size:13.5px;color:var(--ink-2)}
+.firstrun{padding:16px 16px 18px;text-align:center}
+.firstrun p{color:var(--ink-2)}
+.firstrun p{margin:0 0 10px}
+.firstrun strong{display:block;margin-bottom:6px;font-size:17px}
+.firstrun code{display:inline-block;max-width:100%;padding:5px 10px;background:var(--screen);color:var(--screen-text);overflow-wrap:anywhere}
+.i-ink{fill:var(--ink)} .i-paper{fill:var(--surface);stroke:var(--ink)} .i-mine{fill:var(--mine)} .i-attn{fill:var(--attention)} .i-sea{fill:var(--band);stroke:var(--ink)} .i-wave{fill:none;stroke:var(--ink)}
+.lh-body{fill:var(--surface)} .lh-edge{fill:none;stroke:var(--ink)} .lh-sun{fill:#e8c450} .lh-lamp{fill:#efc240}
+.lh-beam{fill:url(#lh-beam-g);transform-box:view-box;transform-origin:116px 33px}
+@media (prefers-reduced-motion:no-preference){
+  .lh-beam{animation:lh-beacon 4.8s ease-in-out infinite}
+  .lh-lamp{animation:lh-glow 4.8s ease-in-out infinite}
+}
+@keyframes lh-beacon{0%,100%{transform:rotate(-2.4deg) scaleX(.93);opacity:.62}50%{transform:rotate(2.4deg) scaleX(1.04);opacity:1}}
+@keyframes lh-glow{0%,100%{fill:#e4b330}50%{fill:#f7d45e}}
+
+/* ── At sea (4) — Live + Project Progress Cards + Harbor, on the water's grid ─ */
+.chart{container-type:inline-size;container-name:sea;display:grid;gap:10px;padding:12px 12px 12px}
+.empty{padding:14px;font-size:14px;color:var(--ink-3)}
+.empty p{margin:0}
+.empty .far-line{margin:8px 0 0}
+/* V8: the machines out of reach, named once, closing the chart. */
+.far-line{margin:0;padding-top:8px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-3)}
+
+/* Shared nautical primitives: status dots, harness square, ORCH tag, machine & project chips. */
+.sdot{position:relative;flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+.sdot.sailing{background:var(--teal)}
+.sdot.attn{background:var(--attention)}
+.sdot.done{background:var(--ok);box-shadow:inset 0 0 0 1.5px var(--surface);border:1px solid var(--ok)}
+.sdot.anchored{background:var(--ink-3)}
+.sdot.quiet{background:var(--hair)}
+.sdot.none{background:var(--surface);border:1.5px solid var(--ink-2)}
+.sdot.far{background:var(--surface);border:1.5px dashed var(--ink-2)}
+.hbadge{flex:none;display:inline-grid;place-items:center;width:18px;height:18px;background:var(--ink);color:var(--surface);font:700 10.5px/1 var(--font-typed)}
+.pill-orch{flex:none;padding:0 5px;border:1px solid var(--ink);background:var(--mine);color:var(--ink);font:700 9.5px/1.55 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* A machine as an icon (core/machine-icon.ts), its full name in a tooltip on hover or focus; home in the sea's teal. */
+.mico{position:relative;flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid var(--hair);background:var(--bg);color:var(--ink-3);cursor:help}
+.mico svg{display:block;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.mico.is-home{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-ink)}
+.mico:focus-visible{outline:2px solid var(--attention);outline-offset:1px}
+.mico::after{content:attr(data-tip);position:absolute;z-index:40;right:-4px;bottom:calc(100% + 6px);padding:3px 7px;background:var(--ink);color:var(--surface);box-shadow:2px 2px 0 var(--hair);font:500 11px/1.3 var(--font-ui);white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(3px);transition:opacity .12s ease,transform .12s ease,visibility .12s}
+.mico:hover::after,.mico:focus-visible::after{opacity:1;visibility:visible;transform:none}
+.agent-pill .mico{width:15px;height:15px;border:0;background:none}
+.agent-pill .mico svg{width:13px;height:13px}
+.agent-pill .mico::after{display:none}
+
+/* The project picker on a chat on no ticket: one change maps it (devhq.js); Map posts it with scripts off. */
+.pmap{display:inline-flex;align-items:center;gap:3px;min-width:0;margin:0}
+.pmap-sel{appearance:none;box-sizing:border-box;max-width:120px;min-width:0;height:20px;min-height:0;padding:0 17px 0 6px;border:1px solid var(--hair);background:var(--band) var(--select-arrow) no-repeat right 5px center/8px 5px;color:var(--ink);font:600 10.5px/1 var(--font-ui);text-overflow:ellipsis;cursor:pointer;transition:border-color .12s ease,background-color .12s ease}
+.pmap.is-none .pmap-sel{border-style:dashed;background-color:var(--surface);color:var(--ink-2);font-weight:500}
+/* On a row, an unmapped chat's picker is quiet text until the row is pointed at or the picker is focused, so ten rows aren't a form. */
+:is(.hb-meta,.live-chips) .pmap.is-none .pmap-sel{border-color:transparent;background-color:transparent;color:var(--ink-3)}
+:is(.harbor-row,.live-card):hover .pmap.is-none .pmap-sel,:is(.hb-meta,.live-chips) .pmap.is-none .pmap-sel:focus-visible{border-color:var(--hair);background-color:var(--surface);color:var(--ink-2)}
+.pmap-sel:hover,:is(.hb-meta,.live-chips) .pmap.is-none .pmap-sel:hover{border-color:var(--ink)}
+.pmap-sel:focus-visible{outline:2px solid var(--attention);outline-offset:1px}
+.pmap-go{all:unset;padding:0 6px;border:1px solid var(--ink);background:var(--surface);font:700 10px/18px var(--font-ui);cursor:pointer}
+/* all:unset took the ring every other control has; the keyboard needs it back. */
+.pmap-go:focus-visible{outline:2px solid var(--attention);outline-offset:1px}
+.js-on .pmap-go{display:none}
+.pmap.busy{opacity:.55}
+.card-pmap{display:flex;align-items:center;gap:8px}
+.card-pmap .pmap-sel{max-width:220px;height:28px;font-size:12.5px}
+
+/* The boats themselves (marks.ts), sized for a Live Now card and a Harbor row: under sail they bob, gently, unless motion is reduced. */
+.sea-boat{position:relative;flex:none;display:block;color:var(--ink);--jib:var(--hair);--sail:var(--surface)}
+.sea-boat .art{position:relative;display:block;width:100%;height:100%}
+.sea-boat svg{display:block;width:100%;height:100%;overflow:visible}
+.sea-boat .h{position:absolute;left:0;right:0;text-align:center;color:var(--surface);font-family:var(--font-ui);font-weight:700}
+.sea-boat .bdg{right:-7px;top:-4px;min-width:15px;height:15px;font-size:9.5px}
+.sea-boat.is-live{width:36px;height:40px}
+.sea-boat.is-live .h{top:26.5px;font-size:7.5px;line-height:9px}
+.sea-boat.is-harbor{width:24px;height:26px}
+.sea-boat.is-harbor .h{top:17.6px;font-size:5.6px;line-height:6px}
+.sea-boat.is-harbor .bdg{right:-6px;top:-3px;min-width:12px;height:12px;padding:0 2px;font-size:8px}
+.sea-boat.fog{color:var(--fog);--jib:var(--fog)}
+.sea-boat.far{color:var(--ink-2);--jib:var(--surface);--sail:var(--surface);--hull:none;--edge:var(--ink-2);--dash:3 2}
+.sea-boat.far .h{color:var(--ink-2)}
+@media (prefers-reduced-motion:no-preference){
+  .sea-boat.sail .art{animation:bob 3.4s ease-in-out infinite;transform-origin:50% 80%}
+  .sea-boat.sail::after{content:"";position:absolute;right:58%;bottom:2px;width:14px;height:2px;border-radius:2px;background:var(--hair);opacity:.6;animation:wake-trail 3.4s ease-in-out infinite}
+}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-1.5px) rotate(1.5deg)}}
+@keyframes wake-trail{0%,100%{transform:scaleX(.55);opacity:.25}50%{transform:scaleX(1);opacity:.65}}
+.pchip{flex:none;padding:0 6px;border:1px solid var(--hair);background:var(--band);color:var(--ink);font:600 10.5px/1.55 var(--font-ui);white-space:nowrap}
+
+.sea-tier{display:grid;gap:6px;min-width:0}
+.sea-tier-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.sea-tier-h h3{margin:0;color:var(--ink)}
+.sea-tier-meta{font-size:12px;color:var(--ink-3)}
+.sea-beacon{position:relative;flex:none;display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--teal)}
+.sea-beacon.is-attn{background:var(--attention)}
+@media (prefers-reduced-motion:no-preference){
+  .sdot.sailing:not(.static)::after,.sea-beacon.is-sailing::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1.5px solid var(--teal);opacity:0;pointer-events:none;animation:sea-pulse 2.2s ease-out infinite}
+}
+@keyframes sea-pulse{0%{transform:scale(.75);opacity:.85}75%,100%{transform:scale(1.85);opacity:0}}
+
+/* Tier 1: LIVE NOW active sailing & attention cards. */
+.live-grid{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.live-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:11px;min-width:0;padding:7px 11px 7px 10px;background:var(--surface);border:1.5px solid var(--ink);border-left:4px solid var(--teal);box-shadow:3px 3px 0 var(--hair)}
+.live-card[data-state="blocked"],.live-card[data-state="error"],.live-card[data-state="lost"]{border-left-color:var(--attention)}
+.live-card[data-state="quiet"]{border-left-color:var(--hair)}
+.live-card[data-state="finished"]{border-left-color:var(--ink)}
+.live-body{display:grid;gap:4px;min-width:0}
+.live-top{display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;min-width:0}
+.live-btn{all:unset;display:inline-flex;align-items:center;min-width:0;flex:1 1 140px;cursor:pointer;font:700 14px/1.3 var(--font-ui);color:var(--ink)}
+.live-btn:focus-visible{outline:2px solid var(--attention);outline-offset:2px}
+.live-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live-btn:hover .live-title{text-decoration:underline;text-underline-offset:2px}
+.live-chips{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin-left:auto;max-width:100%}
+.live-peek{display:inline-flex;align-items:center;padding:1px 7px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);font:700 10px/1.6 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;white-space:nowrap;transition:background-color .12s ease,color .12s ease}
+.live-peek:hover{background:var(--ink);color:var(--surface)}
+.live-ctx{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;font-size:12.5px;line-height:1.4;color:var(--ink-2);min-width:0}
+.live-ctx-main{margin:0;flex:1 1 180px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctx-k{font-weight:600;color:var(--ink-3)}
+.ctx-ticket{color:var(--ink);font-weight:600;text-decoration:none}
+.ctx-ticket:hover{text-decoration:underline}
+.ctx-attn{color:var(--attention);font-weight:700}
+.ctx-cmd{padding:0 4px;background:var(--bg);border:1px solid var(--hair);color:var(--ink);font-size:11.5px}
+.live-state{flex:none;font-size:12px;color:var(--teal-ink);white-space:nowrap}
+.live-state.attn{color:var(--attention)}
+
+/* Tier 2: Compact Project Progress Cards. */
+.proj-grid{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.proj-card{display:flex;flex-direction:column;min-width:0;background:var(--surface);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--hair)}
+.proj-card.has-live{border-top:3px solid var(--teal)}
+.proj-card.has-attn{border-top:3px solid var(--attention)}
+.proj-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:6px 10px;background:var(--band);border-bottom:1px solid var(--ink);min-width:0}
+.proj-id{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;min-width:0}
+.proj-name{font:700 15px/1.25 var(--font-ui);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.proj-name:hover{text-decoration:underline;text-underline-offset:2px}
+.proj-badges{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;margin-left:auto}
+.badge-shipped{display:inline-flex;align-items:center;padding:1px 7px;border:1px solid var(--teal);background:var(--teal-bg);color:var(--teal-ink);font:700 11px/1.45 var(--font-typed);text-decoration:none;white-space:nowrap;transition:background-color .12s ease,color .12s ease}
+.badge-shipped:hover{background:var(--teal);color:var(--surface)}
+.badge-threads{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border:1px solid var(--ink-2);background:var(--surface);color:var(--ink);font:700 10.5px/1 var(--font-ui);font-variant-numeric:tabular-nums;text-decoration:none;white-space:nowrap;transition:background-color .12s ease,border-color .12s ease,color .12s ease}
+.badge-threads.has-ack{border-color:var(--cobalt);background:#dbeafe;color:#1e3a8a}
+.badge-threads.has-ready{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-ink)}
+.badge-threads:hover{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+/* The nautical route bar: the five stages as stops on one sea track (dotted water ahead, solid as far as the work has
+   reached), a boat above a stop where an agent sails now. Each stop's label and count sit on one centre line:
+   both boxes line-height 1, centred, the count in tabular figures, so the mono digits never ride the sans baseline. */
+.route-bar{container:route / inline-size;padding:4px 8px 6px;border-bottom:1px solid var(--hair);background:linear-gradient(180deg,var(--surface),rgb(231 241 244/.55))}
+.route-line{display:grid;grid-template-columns:repeat(var(--stops),minmax(0,1fr));margin:0;padding:17px 0 0;list-style:none}
+.rstop{position:relative;display:flex;justify-content:center;min-width:0;--stop:var(--ink-3)}
+.rstop+.rstop::before{content:"";position:absolute;top:5px;right:50%;width:100%;border-top:2px dotted var(--hair)}
+.rstop.is-passed+.rstop.is-passed::before{border-top-style:solid;border-top-color:var(--ink-3)}
+.rnode{position:relative;display:grid;justify-items:center;gap:5px;min-width:0;max-width:100%;padding:0 2px 1px;color:var(--ink);text-decoration:none}
+.rmark{position:relative;z-index:1;box-sizing:border-box;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--stop)}
+.rstop:not(.is-zero) .rmark{background:var(--stop)}
+.rlab{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;line-height:1;white-space:nowrap}
+.rl{min-width:0;overflow:hidden;text-overflow:ellipsis;font:500 11px/1 var(--font-ui)}
+.rl-short{display:none}
+/* Too narrow for every full label (a phone, or six stops in a desk card): the short words, so no stop is cut to "In progr…". */
+@container route (max-width: 440px){
+  .rl-full{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .rl-short{display:inline}
+}
+/* Six stops (one blocked) need the short words sooner. */
+@container route (max-width: 520px){
+  .has-blocked .rl-full{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .has-blocked .rl-short{display:inline}
+}
+.rn{flex:none;font:700 12px/1 var(--font-typed);font-variant-numeric:tabular-nums}
+.rstop.is-zero .rlab{color:var(--ink-2);opacity:.72}
+.rstop.is-zero .rmark{border-color:var(--hair)}
+.rstop.st-ready{--stop:var(--teal)}
+.rstop.st-blocked{--stop:var(--crimson)}
+.rstop.st-in_progress{--stop:var(--cobalt)}
+.rstop.st-in_review{--stop:var(--amber)}
+.rstop.st-done{--stop:var(--teal-ink)}
+.rstop:not(.is-zero).st-blocked .rmark{border-radius:1px;transform:rotate(45deg) scale(.85)}
+.rstop:not(.is-zero) .rn{color:var(--stop)}
+.rstop.st-todo:not(.is-zero) .rn{color:var(--ink)}
+.rnode:hover .rl{text-decoration:underline;text-underline-offset:2px}
+.rnode:hover .rmark{box-shadow:0 0 0 3px rgb(111 151 171/.35)}
+.rnode:focus-visible{outline:2px solid var(--attention);outline-offset:1px}
+.rboat{position:absolute;z-index:2;left:50%;top:-18px;width:15px;height:17px;margin-left:-7.5px;color:var(--ink);--jib:var(--hair);--sail:var(--surface);pointer-events:auto}
+.rboat svg{display:block;width:100%;height:100%}
+.rboat.attn{color:var(--attention);--jib:var(--attention)}
+.rboat-n{position:absolute;left:12px;top:-3px;min-width:11px;height:11px;padding:0 2px;border-radius:6px;background:var(--ink);color:var(--surface);font:700 8px/11px var(--font-ui);text-align:center}
+@media (prefers-reduced-motion:no-preference){
+  .rboat.sail svg{animation:bob 3.4s ease-in-out infinite;transform-origin:50% 80%}
+}
+.proj-tickets{flex:1 1 auto;padding:5px 10px 6px;min-width:0}
+/* Option 1 active tickets: an 8px status dot and the title, its slug and status in the hover text. */
+.ptix-list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.ptix{display:flex;align-items:center;gap:7px;min-width:0;padding:2.5px 0;font-size:12.5px;line-height:1.35}
+.tdot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+.tdot.st-in_progress{background:var(--cobalt)}
+.tdot.st-in_review{background:var(--amber)}
+.tdot.st-refined{background:var(--teal)}
+.tdot.st-blocked{background:var(--crimson)}
+.tdot.st-done{background:var(--surface);border:1.5px solid var(--teal);box-sizing:border-box}
+.ptix-link{flex:1 1 auto;min-width:0;color:var(--ink);text-decoration:none}
+.ptix-link:hover .ptix-title{text-decoration:underline;text-underline-offset:2px}
+.ptix-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ptix.is-shipped .ptix-title{color:var(--ink-2)}
+.ptix-buoy{all:unset;flex:none;padding:0 6px;border:1px solid var(--attention);background:var(--surface);color:var(--attention);font:700 10px/1.6 var(--font-ui);cursor:pointer;white-space:nowrap}
+.ptix-buoy:hover{background:var(--attention);color:#fff}
+.ptix-buoy:focus-visible{outline:2px solid var(--attention);outline-offset:1px}
+.ptix-more{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:600;color:var(--ink-3);text-decoration:none}
+.ptix-more:hover{color:var(--ink);text-decoration:underline}
+.ptix-empty{margin:2px 0;font-size:12px;color:var(--ink-2)}
+.proj-agents{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 10px 6px;border-top:1px solid var(--hair);background:rgb(231 241 244/.55)}
+.agent-pill{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;padding:2px 6px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);font:500 11.5px/1.3 var(--font-ui);cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
+.agent-pill.is-sailing{border-color:var(--teal);background:var(--teal-soft)}
+.agent-pill.is-attn{border-color:var(--attention)}
+.agent-pill.is-far{border-style:dashed;border-color:var(--ink-2);color:var(--ink-2)}
+.agent-pill:hover{background:var(--band)}
+.agent-pill:focus-visible{outline:2px solid var(--attention);outline-offset:1px}
+.ag-name{min-width:0;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ag-age{flex:none;font:400 10.5px/1 var(--font-typed);color:var(--ink-2);white-space:nowrap}
+
+/* Tier 3: Compact Harbor grid for idle / chat-only sessions. */
+.sea-harbor{padding-top:2px}
+.harbor-ico{flex:none;color:var(--ink-3)}
+.harbor-link{margin-left:auto;font-size:12px;font-weight:600;color:var(--ink-3);text-decoration:none;white-space:nowrap}
+.harbor-link:hover{color:var(--ink);text-decoration:underline}
+.harbor-grid{display:grid;gap:4px;grid-template-columns:minmax(0,1fr)}
+.harbor-row{display:flex;align-items:center;gap:6px;min-width:0;min-height:34px;padding:2px 6px 2px 5px;border:1px solid var(--hair);background:var(--surface);transition:background-color .12s ease,border-color .12s ease}
+.harbor-row:hover{border-color:var(--ink);background:rgb(205 228 238/.3)}
+.harbor-row.is-far{border-style:dashed}
+.harbor-chip{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;color:var(--ink);font:500 12px/1.3 var(--font-ui);cursor:pointer}
+.harbor-row.is-far .harbor-chip{color:var(--ink-2)}
+.harbor-chip:hover .hb-title{text-decoration:underline;text-underline-offset:2px}
+.harbor-chip:focus-visible{outline:2px solid var(--attention);outline-offset:2px}
+.hb-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.hb-meta{flex:none;display:inline-flex;align-items:center;gap:5px;max-width:54%;min-width:0}
+.hb-meta .pchip{min-width:0;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+/* Two chats with one title: the folder or terminal that tells them apart, quiet beside the title. */
+.hb-hint{flex:none;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:var(--ink-3)}
+/* Chats not heard from in a day: one quiet fold, so a stale harbor takes a line. */
+.harbor-older{border:1px solid var(--hair)}
+.harbor-older>summary{min-height:34px;padding:2px 10px;font-size:12.5px}
+.harbor-older>.harbor-grid{padding:6px}
+.harbor-older>.harbor-link{display:inline-block;margin:0 0 6px 8px}
+.hb-age{flex:none;font:400 10.5px/1 var(--font-typed);color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* A phone: every link and button on a live or project card is at least 32 px tall under a finger. */
+@container page (max-width: 899px){
+  .live-btn,.live-peek,.proj-name,.ptix-link,.ptix-buoy,.ptix-more,.agent-pill,.rnode,.badge-shipped,.badge-threads,.harbor-chip,.harbor-link{min-height:32px;box-sizing:border-box}
+  .live-peek,.proj-name,.ptix-more,.badge-shipped,.badge-threads,.harbor-link,.ptix-buoy{display:inline-flex;align-items:center}
+  .ptix-link{display:flex;align-items:center}
+  .ptix{padding:0}
+  .pmap-sel{height:32px}
+  .rnode{align-content:center}
+}
+@container sea (min-width: 580px){
+  .harbor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+}
+@container sea (min-width: 660px){
+  .live-grid:not(.single){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .proj-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .proj-card:only-child{grid-column:1 / -1}
+}
+
+/* Vessel marks kept for Fleet piers, Waiting crests, and the Map key dialog. */
+.v{all:unset;box-sizing:border-box;width:40px;height:44px;cursor:pointer;color:var(--ink);--jib:var(--hair);--sail:var(--surface)}
+.v svg{display:block;width:40px;height:44px}
+/* The drawing, the only thing that rocks (M2): the button and its caption stay still. Elsewhere it is no box of its own. */
+.v .art{position:relative;display:block;width:40px;height:44px}
+.crest .art,.pic .art{display:contents}
+.v .h,.pic .h{position:absolute;left:0;right:0;top:30px;text-align:center;font:700 8.5px/10px var(--font-ui);color:var(--surface)}
+.v .cap{display:none}
+.v.sail .art{animation:rock 3.2s ease-in-out infinite}
+.v.fog,.pic.fog{color:var(--fog);--jib:var(--fog)}
+/* Out of reach: the whole boat in outline, the hull unfilled with a dashed edge, 5.3:1 against the water (4.2, A4). */
+.v.far,.pic.far{color:var(--ink-2);--jib:var(--surface);--sail:var(--surface);--hull:none;--edge:var(--ink-2);--dash:3 2}
+.v.far .h,.pic.far .h{color:var(--ink-2)}
+.v:focus-visible{outline:2px solid var(--attention);outline-offset:1px}
+@keyframes rock{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2px) rotate(1.5deg)}}
+
+/* ── dialogs: boat cards, the map key, what a word means (popovers, no script needed) ── */
+[popover]{margin:auto;padding:0;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);box-shadow:6px 6px 0 var(--hair)}
+[popover]::backdrop{background:rgb(0 0 0/.3)}
+.sheet-dialog{width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.sheet-dialog .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 8px 6px 14px;background:var(--band);border-bottom:1px solid var(--ink)}
+.sheet-dialog .hd b{font:700 16px/1.3 var(--font-ui);overflow-wrap:anywhere}
+.boatcard .bd{display:grid;gap:8px;padding:10px 14px 14px}
+.boatcard p{margin:0}
+.boatcard .who{font-size:13.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.boatcard .means{font-size:14px;color:var(--ink-2)}
+.boatcard .facts{margin:0;padding-left:18px;font-size:14px}
+.also{font-size:13px;color:var(--ink-2)}
+.word-pop{max-width:min(320px,calc(100vw - 24px));padding:10px 12px;font-size:14px}
+.word-pop .cmd{margin-top:6px}
+@media (prefers-reduced-motion:no-preference){
+  [popover]{opacity:0;transform:translateY(6px) scale(.97);transition:opacity .15s ease,transform .18s cubic-bezier(.22,1,.36,1),display .18s allow-discrete,overlay .18s allow-discrete}
+  [popover]:popover-open{opacity:1;transform:none}
+  [popover]::backdrop{background:rgb(0 0 0/0);transition:background-color .18s ease,display .18s allow-discrete,overlay .18s allow-discrete}
+  [popover]:popover-open::backdrop{background:rgb(0 0 0/.3)}
+  @starting-style{
+    [popover]:popover-open{opacity:0;transform:translateY(6px) scale(.97)}
+    [popover]:popover-open::backdrop{background:rgb(0 0 0/0)}
+  }
+}
+.mapkey h3{margin:0;padding:6px 14px 0;color:var(--ink-2)}
+.mapkey ul{margin:0;padding:0 0 4px;list-style:none}
+.mapkey li{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:0 10px;min-height:36px;padding:1px 14px;border-bottom:1px solid var(--hair);font-size:14px;line-height:1.3}
+.mapkey li:last-child{border-bottom:0}
+.pic{position:relative;display:grid;place-items:center;height:34px;color:var(--ink);--jib:var(--hair);--sail:var(--surface)}
+.pic svg{width:30px;height:33px}
+.pic.vessel{width:30px;justify-self:center}
+.pic .bdg{right:-8px;top:-3px;min-width:16px;height:16px;font-size:10px}
+.pic .h{top:22px;font-size:7px}
+.pic.dots{display:flex;justify-content:center;gap:5px}
+/* A route in small: five stops on one track, solid as far as the work has reached, as a project card draws it. */
+.pic.kroute{display:flex;align-items:center;justify-content:space-between;width:48px;background:linear-gradient(var(--ink-3),var(--ink-3)) left center/50% 2px no-repeat,linear-gradient(90deg,var(--hair) 50%,transparent 0) left center/4px 2px repeat-x}
+.pic.kroute i{position:relative;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--hair);background:var(--surface)}
+.pic.kroute i.on{border-color:var(--cobalt);background:var(--cobalt)}
+.pic .hull{display:grid;place-items:center;width:36px;height:13px;background:var(--ink);color:var(--surface);font:700 9px/1 var(--font-ui);clip-path:polygon(0 0,100% 0,84% 100%,16% 100%)}
+
+/* ── Logbook (2.1) ───────────────────────────────────────────────────── */
+.ranges{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;border-bottom:1.5px solid var(--ink)}
+.ranges a{display:inline-flex;align-items:center;min-height:36px;padding:2px 12px;border:1px solid var(--ink);text-decoration:none;white-space:nowrap;font-size:13.5px}
+.ranges a[aria-current]{background:var(--ink);color:var(--surface)}
+.vg{border-bottom:1.5px solid var(--ink)}
+.vg>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:6px 14px;background:var(--band);border-bottom:1px solid var(--ink)}
+.vg h3{margin:0;font:700 15px/1.4 var(--font-ui);overflow-wrap:anywhere}
+.vg header span{font-size:12.5px;color:var(--ink-3)}
+.evs{margin:0;padding:0;list-style:none}
+.ev{display:grid;grid-template-columns:64px minmax(0,1fr);border-bottom:1px solid var(--hair)}
+.evs>.ev:last-child{border-bottom:0}
+.ev.arrive{animation:arrive .16s ease-out}
+.ev time{padding:7px 0 7px 14px;font-size:13px;line-height:1.35;color:var(--ink-2)}
+.ev time small{display:block;font-size:11.5px}
+.ev p{margin:0;min-width:0;padding:6px 14px 7px 8px;border-left:1px solid var(--hair);overflow-wrap:anywhere}
+.ev .w{color:var(--attention);font-weight:700}
+.vg .fold>summary{min-height:36px;font-size:13px}
+.silent{margin:0;padding:9px 14px;font-size:13px;color:var(--ink-2)}
+
+/* ── Peek (2.6) ───────────────────────────────────────────────────────── */
+.contents{display:contents}
+.peek-head{padding:6px 14px 12px;border-bottom:1.5px solid var(--ink)}
+.crumbs{font-size:13px;color:var(--ink-2)}
+.crumbs a{display:inline-flex;align-items:center;min-height:32px}
+.peek-head .row{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;font-size:13px;color:var(--ink-2)}
+.peek-head h2{margin:4px 0 2px;font:700 21px/1.2 var(--font-ui);overflow-wrap:anywhere}
+.peek-head h2 a{text-decoration:none}
+.peek-head h2 a:hover{text-decoration:underline}
+/* P8: Stop is the head's last line on the phone; the line saying what it stops shows only while it is armed. */
+.peek-head .halt{display:grid;gap:4px;justify-items:start;margin-top:8px}
+.peek-head .halt .from{display:none;margin:0;max-width:36ch;font-size:13px;color:var(--ink-2)}
+.peek-head .halt form[data-armed="1"]+.from{display:block}
+.gone{margin:2px 0 0;font-size:15px}
+/* P9: Track it, a closed fold under the head; its two forms post and redirect with scripts off. */
+.track{border-bottom:1.5px solid var(--ink)}
+.track-form{display:grid;gap:10px;padding:12px 14px 14px;min-width:0}
+.track-form+.track-form{border-top:1px solid var(--hair)}
+.track-form h4{margin:0;font:700 14px/1.3 var(--font-ui)}
+.track-form select{min-height:40px;width:100%;font-size:14px}
+.track-form .acts{display:flex}
+/* Positioned, so an .sr inside is clipped to the column's scroll box on the desk; held by .peek-frame instead, it would
+   stretch the page's height. Not .peek itself: the desk's screen is placed against .peek-frame. */
+.peek :is(.sec,.track){position:relative}
+.peek .sec{border-bottom:1.5px solid var(--ink)}
+.peek .sec-h h3{margin:0;font:700 16px/1.3 var(--font-ui)}
+.pad{display:grid;gap:8px;padding:12px 14px 14px;min-width:0}
+.pad>p{margin:0}
+.screen{display:flex;flex-direction:column;min-width:0;background:var(--screen);color:var(--screen-text);border-bottom:1.5px solid var(--ink)}
+.screen .barline{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;padding:2px 12px;border-bottom:1px solid #2b3a42}
+.screen h3{margin:0;padding:6px 0;font:400 13px/1.4 var(--font-ui);color:#9fb6c2;overflow-wrap:anywhere}
+.screen h3 .typed,.screen h3 time{color:var(--screen-text)}
+.screen .barline a{display:inline-flex;align-items:center;min-height:32px;font-size:13px;color:#cfe3ec;text-underline-offset:3px}
+.screen .barline .end{margin-left:auto}
+.screen .barline .btn{margin:4px 0}
+/* On the dark bar the solid button is the light one (K4), the outline a light rule. */
+.screen .barline .btn:not(.ghost){background:var(--surface);color:var(--ink);border-color:var(--surface);box-shadow:none}
+.screen .barline .btn.ghost{background:transparent;color:var(--screen-text);border-color:#cfe3ec}
+/* R11: a reading is at most 60% of a phone's height and scrolls inside, opening at its last line, with scripts off too: a reversed column starts scrolled to its end. */
+.reading{display:flex;flex-direction:column-reverse;max-height:60dvh;overflow:auto;overscroll-behavior:contain}
+.reading>*{flex:none}
+.screen pre{margin:0;padding:12px;min-height:180px;font:400 13px/1.5 var(--font-typed);white-space:pre-wrap;overflow-wrap:anywhere}
+.screen .none{margin:0;padding:8px 12px 10px;border-top:1px solid #2b3a42;font-size:13px;color:#9fb6c2}
+.screen .reading>.none{border-top:0;padding:14px 12px 18px;font-size:14px;color:var(--screen-text)}
+/* 2.6.1: his terminal, in the pane once he presses Type here. */
+.screen .term{flex:1;min-height:180px;padding:4px 2px 2px 8px;overflow:auto;overscroll-behavior:contain}
+.screen .term .xterm{height:100%}
+.screen .term .xterm-viewport{background-color:var(--screen)!important}
+/* T6: held, the pane wears his colour: the bar, a 3 px edge, and the cursor (the terminal's own). */
+.screen.held{outline:3px solid var(--mine);outline-offset:-3px}
+.screen.held .barline{background:var(--mine);border-bottom-color:var(--mine)}
+.screen.held h3,.screen.held h3 .typed{color:var(--ink)}
+.screen.held .held-word{font-weight:700}
+.screen.held .size-note{color:var(--ink-3)}
+.screen .keyname{margin-left:auto;font:400 12px/1 var(--font-typed);color:var(--ink-3)}
+.screen.held .barline .let-go{background:var(--ink);color:var(--mine);border-color:var(--ink)}
+/* T7: the keys a phone's keyboard lacks, above it; below 360 px the row scrolls sideways inside itself (R1). */
+.keyrow{display:flex;gap:2px;padding:4px;background:#1b262c;overflow-x:auto;overscroll-behavior-x:contain}
+.key{flex:1 0 44px;min-width:44px;height:48px;border:1px solid #3d5360;background:var(--screen);color:var(--screen-text);font:700 15px/1 var(--font-typed)}
+.key:active:not(:disabled){background:var(--mine);color:var(--ink)}
+.key:disabled{opacity:.4}
+/* T7: below 900 px the held terminal is the whole screen, in the top layer: the bar (the word as a pennant, its id, Let go), the terminal, the keys. */
+.screen.full{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden}
+.screen.full .barline{flex:none;padding-top:max(2px,env(safe-area-inset-top))}
+.screen.full .into{display:none}
+.screen.full .held-word{display:inline-block;padding:1px 8px;background:var(--ink);color:var(--mine);font:700 11px/1.6 var(--font-ui);letter-spacing:.08em;text-transform:uppercase}
+.screen.full .keyname{display:none}
+.screen.full .let-go{margin-left:auto}
+.screen.full .term{min-height:0}
+.screen.full .none{flex:none}
+.screen.full .foot{order:1}
+.screen.full .keyrow{order:2;flex:none;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+.todo{margin:0;padding:0;list-style:none}
+.todo li{display:grid;grid-template-columns:22px minmax(0,1fr);padding:6px 14px;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}
+.todo li:last-child{border-bottom:0}
+.todo .is-done{color:var(--ink-2)}
+.todo .is-current{font-weight:700}
+.bar{display:inline-flex;gap:3px;width:min(140px,40vw);vertical-align:middle}
+.bar i{flex:1 1 0;max-width:20px;height:9px;border:1px solid var(--ink)}
+.bar i.is-done{background:var(--ink)}
+.bar i.is-current{background:var(--hair)}
+.facts{margin:0}
+.facts>div{display:grid;grid-template-columns:96px minmax(0,1fr);border-bottom:1px solid var(--hair)}
+.facts>div:last-child{border-bottom:0}
+.facts dt{padding:9px 8px 5px 14px;color:var(--ink-2)}
+.facts dd{margin:0;padding:6px 14px 6px 0;min-width:0;overflow-wrap:anywhere}
+/* A command to run at a desk, set apart from the words that introduce it. */
+.facts .desk{display:inline-block;margin-top:2px;padding:0 6px;border:1px solid var(--hair);background:var(--band);font-size:13px;line-height:1.6}
+
+/* ── Chart (2.2) ──────────────────────────────────────────────────────── */
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:9px 14px;border-bottom:1.5px solid var(--ink)}
+.tools h2{margin:0 4px 0 0;font:700 17px/1.3 var(--font-ui)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.f{display:inline-flex;align-items:center;min-height:32px;padding:1px 10px;border:1px solid var(--hair);font-size:13px;white-space:nowrap;text-decoration:none}
+.f[aria-current]{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+.thead{display:none}
+.tg>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:6px 14px;background:var(--band);border-bottom:1px solid var(--ink)}
+.tg+.tg>header{border-top:1.5px solid var(--ink)}
+.tg h3{margin:0;font:700 15px/1.4 var(--font-ui);overflow-wrap:anywhere}
+.tg header span{font-size:13px;color:var(--ink-3)}
+.tg header .n{margin-left:auto;font:700 13px/1.4 var(--font-typed);color:var(--ink)}
+.rows{margin:0;padding:0;list-style:none}
+.trow{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title title" "ed ed" "slug status" "agent upd";align-items:baseline;gap:0 10px;padding:8px 14px;border-bottom:1px solid var(--hair)}
+/* A row's Edit fold spans the row (2.2): its title is edited in full. */
+.trow>.ed{grid-area:ed;min-width:0}
+.trow .ed-f{max-width:none}
+.rows>.trow:last-child{border-bottom:0}
+.c-title{grid-area:title;min-width:0}
+.c-slug{grid-area:slug;min-width:0}
+.c-status{grid-area:status}
+.c-agent{grid-area:agent;min-width:0}
+.c-agent form{display:inline}
+.c-upd{grid-area:upd}
+.c-where{grid-area:where;min-width:0}
+.c-pr{grid-area:pr;min-width:0}
+.trow .open{font:700 14.5px/1.35 var(--font-ui);text-decoration:none;overflow-wrap:anywhere}
+.trow .open::after{content:"";position:absolute;inset:0}
+.trow .open:hover{text-decoration:underline}
+.trow .word,.trow a:not(.open){position:relative;z-index:1}
+.c-title small{display:block;font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}
+.c-title small.why{color:var(--attention)}
+.trow .c-slug{font:400 13px/1.5 var(--font-typed);color:var(--ink-2);overflow-wrap:anywhere}
+.trow .c-status{text-align:right;font-size:13.5px;white-space:nowrap}
+.c-status.attn{color:var(--attention);font-weight:700}
+.trow .c-agent{font-size:13.5px}
+.trow .c-upd{text-align:right;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.c-upd time small{margin-right:.35em;font-size:inherit}
+.c-pr small{color:var(--ink-2)}
+.c-where,.c-pr{display:none}
+.trow .nil{color:var(--ink-2)}
+.trow .c-title .badge-threads{vertical-align:2px}
+.ws-tag{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;margin-right:8px;vertical-align:middle;line-height:1;font-variant-numeric:tabular-nums}
+.ws-k{flex:none;padding:2px 4px;border:1px solid var(--ink-2);color:var(--ink-2);font:700 9.5px/1 var(--font-ui);letter-spacing:.06em;text-transform:uppercase}
+.ws-b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.2}
+/* Its machine is out of reach: the row keeps its last known state, greyed (1.4). */
+.trow.far .c-agent,.trow.far .c-where{color:var(--ink-2)}
+.trow.far .sw{font-weight:400;color:var(--ink-2)}
+.sw{color:var(--ink-2)}
+.sw.go{font-weight:700;color:var(--ink)}
+.sw.attn{font-weight:700;color:var(--attention)}
+.chart-rows .hint{border-top:1.5px solid var(--ink)}
+
+/* ── the phone's bottom bar, toast ───────────────────────────────────── */
+.tabs{position:sticky;bottom:0;z-index:20;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;background:var(--surface);border-top:1.5px solid var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 2px;border-left:1px solid var(--ink);text-decoration:none;font:700 11px/1.4 var(--font-ui);letter-spacing:.08em;text-transform:uppercase}
+.tabs a:first-child{border-left:0}
+.toast{position:fixed;z-index:60;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));translate:-50% 0;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:10px 12px 10px 16px;background:var(--ink);color:#fff;font-weight:500;box-shadow:4px 4px 0 var(--hair);animation:arrive .18s cubic-bezier(.22,1,.36,1);transition:opacity .18s ease-in,transform .18s ease-in}
+.toast.leaving{opacity:0;transform:translateY(6px)}
+.toast:empty{display:none}
+.toast form{display:contents}
+.toast button{min-height:32px;padding:2px 10px;border:1px solid #fff;background:transparent;color:#fff;font:700 11px/1.5 var(--font-ui);letter-spacing:.08em;text-transform:uppercase}
+.placeholder{padding:18px 16px 24px}
+.placeholder p{margin:0 0 12px;max-width:60ch}
+@keyframes arrive{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ── the desk: from 900 px (R5, R6) ──────────────────────────────────── */
+@container page (min-width: 900px){
+  .app{max-width:min(900px,calc(100% - 64px));margin:28px auto}
+  .top{padding:8px 18px}
+  .top h1{margin-left:12px}
+  .top nav{display:flex}
+  .util{display:inline-flex;width:auto;height:auto;min-height:32px;margin:0;padding:3px 12px;border:1px solid var(--ink);background:var(--surface);font:600 11px/1.5 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .util svg{display:none}
+  .util-word{display:inline}
+  .util[aria-current]{background:var(--ink);color:var(--surface);text-decoration:underline;text-underline-offset:3px}
+  .tabs{display:none}
+  .toast{bottom:24px}
+  .btn.sm,.btn.flat{min-height:28px;padding:3px 9px}
+  .glance>div{padding:6px 18px 8px}
+  .rail{padding:2px 18px}
+  .sec-h,.ranges,.vg>header{padding-left:18px;padding-right:18px}
+  .sigs{padding:16px 22px 6px 18px}
+  .allclear{margin:14px 16px 0}
+  .chart{padding:14px 16px 14px}
+  .ev{grid-template-columns:76px minmax(0,1fr)}
+  .ev time{padding-left:18px}
+  .ranges a{min-height:30px}
+}
+@container page (min-width: 900px){
+  .peek-head{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;padding:6px 18px 14px}
+  .peek-head>*{grid-column:1 / -1}
+  .peek-head h2{font-size:26px}
+  /* P8: at the right end of the state row. */
+  .peek-head>.row{grid-column:1;grid-row:2}
+  .peek-head>.halt{grid-column:2;grid-row:2 / span 2;justify-items:end;margin:0;text-align:right}
+  /* R11: Peek keeps the same centered sheet margins as every other page; the columns share the viewport height and scroll inside themselves. */
+  .app:has(.peek-frame){--left:clamp(260px,35%,320px);height:calc(100dvh - 56px);display:flex;flex-direction:column}
+  .app:has(.peek-frame)>main{flex:1;min-height:0;display:flex;flex-direction:column}
+  .peek-frame{position:relative;flex:1;min-height:0}
+  .peek{width:var(--left);height:100%;overflow-y:auto;overscroll-behavior:contain;border-right:1.5px solid var(--ink)}
+  .peek .screen{position:absolute;top:0;bottom:0;left:var(--left);right:0;border-bottom:0}
+  .peek .reading{flex:1;max-height:none;min-height:0}
+  .peek>.contents:last-child>.sec:last-child{border-bottom:0}
+  .peek .sec-h,.pad,.todo li,.track-form,.track>summary{padding-left:18px;padding-right:18px}
+  .facts dt{padding-left:18px}
+  .screen pre{min-height:0;font-size:14px}
+  .tools,.tg>header,.chart-rows .silent{padding-left:18px;padding-right:18px}
+  .thead,.trow{grid-template-columns:var(--tcols);grid-template-areas:var(--tareas);gap:0 10px;padding:7px 18px}
+  .thead{display:grid;border-bottom:1px solid var(--ink);color:var(--ink-2)}
+  .trow .c-status,.trow .c-upd{text-align:left}
+  .trow .c-slug,.trow .c-status,.trow .c-agent{font-size:14px}
+  .trow .c-where,.trow .c-pr{display:block;font-size:14px}
+  .thead .c-where,.thead .c-pr{display:block}
+  .c-upd time small{font-size:11.5px}
+}
+/* R11: in a window under 640 px tall the page scrolls instead, and the pane is 420 px tall, scrolling inside. */
+@container page (min-width: 900px){
+  @media (max-height: 639px){
+    .app:has(.peek-frame){height:auto}
+    .peek-frame{position:static}
+    .peek{width:auto;height:auto;overflow:visible;display:grid;grid-template-columns:var(--left) minmax(0,1fr);align-content:start;border-right:0}
+    .peek .sec{grid-column:1}
+    .peek .screen{position:static;grid-column:2;grid-row:1 / span 20;align-self:start;height:420px;border-left:1.5px solid var(--ink)}
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+
+/* ── Settings (2.8): tabs, forms, rows ─────────────────────────────── */
+/* Below 900 px the tabs are a grid three across, ruled by its gaps (2.8); without Devices (shown only while pairing is required) the last takes the rest of its row, so no cell stands empty. */
+.settabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border-bottom:1.5px solid var(--ink);background:var(--hair)}
+.settabs a{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 6px;background:var(--surface);color:var(--ink);text-decoration:none;font:600 13px/1 var(--font-ui);text-align:center}
+.settabs a:last-child:nth-child(3n+2){grid-column:span 2}
+.settabs a[aria-current]{background:var(--band);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.settings .sec{border-bottom:1.5px solid var(--ink)}
+.settings .sec:last-child{border-bottom:0}
+.settings h3{margin:4px 0 0;font:700 15px/1.3 var(--font-ui)}
+.settings-form{max-width:640px}
+.field{display:grid;gap:4px;min-width:0}
+.field>label{font-size:14px;font-weight:700}
+.field input[type=text],.field input[type=number]{min-height:40px;min-width:0;width:100%;padding:6px 8px;border:1px solid var(--ink);background:var(--surface);font:400 15px/1.3 var(--font-typed)}
+.field.check{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:10px}
+.field.check input{width:22px;height:22px;margin:0;accent-color:var(--ink)}
+.field.check .field-help,.field.check .field-error{grid-column:1/-1}
+.field p{margin:0}
+.field-help{font-size:13px;color:var(--ink-2)}
+.field-error{font-size:13.5px;font-weight:700;color:var(--ink);border-left:3px solid var(--ink);padding-left:6px}
+/* Config's autosave: its head, shown by the script, says changes save themselves and, beside that, what
+   the save is doing. Saved fades; Couldn't save stays, its refusal beneath the field it was about. */
+.save-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:24px}
+.save-state{font-size:13px;color:var(--ink-2)}
+.save-state[data-state=saved]{color:var(--teal-ink);font-weight:600}
+.save-state[data-state=failed]{color:var(--ink);font-weight:700}
+/* Only the fading out is eased: a new state shows at once. */
+.save-state[data-faded]{opacity:0;transition:opacity .6s}
+.srows{list-style:none;margin:0;padding:0}
+.srow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 14px;border-bottom:1px solid var(--hair);min-width:0}
+.srow>div{min-width:0;flex:1 1 240px}
+.srow p{margin:2px 0 0;overflow-wrap:anywhere}
+.srow .sub,.sub{font-size:13px;color:var(--ink-2)}
+.tag{display:inline-block;padding:0 6px;border:1px solid var(--ink-2);font:600 10.5px/1.6 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.tag.attn{border-color:var(--attention);color:var(--attention)}
+.field-key{margin-left:4px;font-size:12.5px;font-weight:400;color:var(--ink-2)}
+/* Doctor's and Logs' marks are tags: what failed, or an error, in attention; a pass calm in teal; a warning amber, its
+   word in ink (white on amber is under 4.5:1); the rest quiet. */
+.check .state,.lvl{margin-right:4px;font-weight:700}
+.check .state{min-width:64px;text-align:center}
+.check.is-failed .state,.lvl-error{border-color:var(--attention);background:var(--attention);color:#fff}
+.check.is-passed .state{border-color:var(--teal);background:var(--teal-bg);color:var(--teal-ink)}
+.check .cmd{margin-top:6px}
+.logs .ev p{overflow-wrap:anywhere}
+.logs .fields{display:block;font-size:12.5px;color:var(--ink-2)}
+.lvl-warn{border-color:var(--amber);background:var(--amber);color:var(--ink)}
+.glance.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Two across, the boxes are ruled between rows and down the middle only; the fifth, alone on its row, takes it whole. */
+@container page (max-width: 899px){
+  .glance.stats>div:nth-child(odd){border-left:0}
+  .glance.stats>div:nth-child(n+3){border-top:1px solid var(--ink)}
+  .glance.stats>div:last-child:nth-child(odd){grid-column:1 / -1}
+}
+.stab{border-collapse:collapse;width:100%;font-size:14px}
+.stab th,.stab td{padding:6px 8px;border-bottom:1px solid var(--hair);text-align:left}
+.stab td{font-family:var(--font-typed)}
+.chrome-install{display:grid;gap:14px;max-width:720px}
+.chrome-install p{margin:0}
+.chrome-hero{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--hair);background:var(--band)}
+.chrome-steps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.5}
+.chrome-kv{margin:0;border:1px solid var(--hair);background:var(--surface)}
+.chrome-kv-row{display:grid;gap:4px;padding:10px 12px;border-bottom:1px solid var(--hair)}
+.chrome-kv-row:last-child{border-bottom:0}
+.chrome-kv-row dd{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chrome-token-fold{width:100%}
+.chrome-token-fold>summary{cursor:pointer;font:600 13.5px/1.4 var(--font-ui);color:var(--ink)}
+.chrome-token-box{display:grid;gap:8px;margin-top:8px;justify-items:start}
+@container page (min-width: 600px){
+  .chrome-kv-row{grid-template-columns:130px minmax(0,1fr);align-items:baseline;gap:12px}
+}
+@container page (min-width: 900px){
+  .settabs{display:flex;flex-wrap:wrap;gap:0;background:var(--surface)}
+  .settabs a{padding:0 18px;border-right:1px solid var(--hair)}
+  .srow{padding-left:18px;padding-right:18px}
+  .glance.stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+
+/* ── Fleet (2.3), the harbour: S4 C ──────────────────────────────────── */
+.harbour>section{border-bottom:1.5px solid var(--ink)}
+.harbour>section:last-child{border-bottom:0}
+/* Fuel: a tank per harness that keeps a store, each window with its reset (F9: none for one that keeps none). */
+.tanks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin:0;padding:0;list-style:none}
+.tank{min-width:0;padding:8px 14px 10px}
+.tank+.tank{border-top:1px solid var(--hair)}
+.tank h3{margin:0 0 4px;font:700 15px/1.3 var(--font-ui)}
+.tank p{margin:0}
+.windows{display:grid;gap:4px;margin:0}
+.windows>div{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:baseline}
+.windows dt{color:var(--ink-2)}
+.windows dd{margin:0;min-width:0;font-size:14px}
+/* Room for more: the spawn check's answer for each machine. No berth is counted (ruling 13). */
+.rooms{margin:0;padding:0;list-style:none}
+.rooms li{display:grid;gap:2px;padding:8px 14px;border-bottom:1px solid var(--hair)}
+.room-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px}
+.room-h b{font:700 15px/1.3 var(--font-ui)}
+.pad-l{margin:0;padding:8px 14px 12px}
+/* A pier per machine: clean surface list with no grid bleed-through. */
+.pier{margin:12px 10px;border:1.5px solid var(--ink);background:var(--surface)}
+.pier>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:7px 12px;background:var(--band);border-bottom:1px solid var(--ink)}
+.pier h3{margin:0;font:700 16px/1.3 var(--font-ui);overflow-wrap:anywhere}
+.pier>header span{font-size:12.5px;color:var(--ink-3)}
+/* Out of reach: the pier in outline, as its boats are (4.2), with its line and no banner (F10). */
+.pier.far{border-style:dashed;border-color:var(--ink-2);background:var(--bg)}
+.pier.far>header{background:var(--surface);border-bottom:1px dashed var(--ink-2)}
+.pier-line{margin:0;padding:8px 12px 8px;font-size:13.5px;color:var(--ink-3);overflow-wrap:anywhere}
+.pier>.cmd{width:max-content;max-width:calc(100% - 24px);margin:0 12px 8px}
+/* What every machine but home can't do, once, above the first of them. */
+.pier-note{margin:12px 10px}
+.pier-note>.pier-line{padding:0}
+.pier-note>.cmd{width:max-content;max-width:100%;margin-top:6px}
+/* A berth is a crisp row, not a card (FL2): nothing on it is solid, and no free berth is drawn. */
+.berths{margin:0;padding:0;list-style:none;background:var(--surface)}
+.pier-line+.berths,.cmd+.berths{border-top:1px solid var(--hair)}
+.berth{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:6px 12px;min-width:0;padding:9px 12px;border-bottom:1px solid var(--hair)}
+.berth:last-child{border-bottom:0}
+.berth[data-active="1"]{border-left:3px solid var(--teal);padding-left:9px;background:var(--teal-soft)}
+.berth[data-active="attn"]{border-left:3px solid var(--attention);padding-left:9px}
+.berth.far .b-title,.berth.far .b-who{color:var(--ink-2)}
+.berth>.v{cursor:default}
+.berth-b{display:grid;gap:2px;min-width:0}
+.berth-b p{margin:0}
+.b-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.b-title{font:700 14.5px/1.3 var(--font-ui);overflow-wrap:anywhere}
+.b-title a{text-decoration:none}
+.b-title a:hover{text-decoration:underline}
+.b-ticket{display:inline-flex;align-items:center;padding:1px 6px;border:1px solid var(--teal);background:var(--teal-bg);color:var(--teal-ink);font-size:11px;line-height:1.3;font-weight:700;text-decoration:none;white-space:nowrap}
+.b-ticket:hover{text-decoration:underline}
+.b-tag{display:inline-flex;align-items:center;padding:0 5px;border:1px solid var(--hair);color:var(--ink-3);font:600 10px/1.5 var(--font-ui);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.b-who{font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.b-who time{white-space:nowrap}
+.berth-acts{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.berth-acts .lnk{display:inline-flex;align-items:center;min-height:24px;padding:1px 8px;border:1px solid var(--hair);background:var(--surface);color:var(--ink);font:600 11.5px/1.2 var(--font-ui);text-decoration:none;white-space:nowrap}
+.berth-acts .lnk:hover{border-color:var(--ink);background:var(--band)}
+.pier-more{border-top:1px solid var(--hair);background:var(--surface)}
+.pier-more>summary{padding:8px 12px;font-size:12.5px;color:var(--ink-2)}
+.pier-more>.berths{border-top:1px solid var(--hair)}
+.svcs{padding:6px 12px 10px;border-top:1px solid var(--hair);background:var(--surface)}
+.svcs h4{margin:0;color:var(--ink-2)}
+.svcs p{margin:0}
+.svcs ul{margin:0;padding:0;list-style:none}
+.svcs li{padding:3px 0;font-size:13.5px;overflow-wrap:anywhere}
+.svc{margin-left:6px}
+/* Launch: one form that posts with scripts off. What it starts (W27) and its command follow the selects, by the stylesheet alone. */
+.launch-form{display:grid;gap:10px;padding:12px 14px 14px;min-width:0}
+.launch-form select{min-height:40px;width:100%;font-size:14px}
+.launch-form p{margin:0}
+.launch-form .go{display:grid;gap:4px;justify-items:start}
+/* Its post out: the button reads as pressed, and the script ignores another press (one start). */
+.launch-form[data-posting="1"] button[type="submit"]{opacity:.6;cursor:progress}
+.launch-form button[disabled]{opacity:.5;cursor:not-allowed}
+.for-h,.for-t{display:none}
+.launch-form:has(#l-harness option[value="claude"]:checked) .for-h[data-h="claude"],
+.launch-form:has(#l-harness option[value="codex"]:checked) .for-h[data-h="codex"],
+.launch-form:has(#l-harness option[value="pi"]:checked) .for-h[data-h="pi"],
+.launch-form:has(#l-harness option[value="agy"]:checked) .for-h[data-h="agy"]{display:inline}
+@container page (min-width: 900px){
+  /* Fuel and Room side by side; Launch, then Piers, across the width (2.3). */
+  .harbour{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"fuel room" "launch launch" "piers piers"}
+  .fleet-fuel{grid-area:fuel;border-right:1.5px solid var(--ink)}
+  .room{grid-area:room}
+  /* Launch has the width to itself: its form keeps a form's width. */
+  .launch{grid-area:launch}
+  .launch-form{max-width:640px}
+  .harbour>.piers{grid-area:piers;border-bottom:0}
+  .harbour .sec-h,.rooms li,.tank,.pad-l,.launch-form{padding-left:18px;padding-right:18px}
+  .pier,.pier-note{margin:14px 18px}
+  .berth{grid-template-columns:36px minmax(0,1fr) auto;padding-left:18px;padding-right:18px}
+  .berth[data-active]{padding-left:15px}
+  .berth-acts{grid-column:3;justify-content:flex-end}
+  .pier-more>summary{padding-left:18px;padding-right:18px}
+  .tank+.tank{border-top:0;border-left:1px solid var(--hair)}
+}
+
+/* ── The Finished card's still: S4 E ─────────────────────────────────── */
+/* The Finished card: its newest still as a thumbnail. */
+.thumb{margin:0;max-width:320px;border:1px solid var(--ink);background:var(--band)}
+.thumb img{display:block;width:100%;height:132px;object-fit:cover;object-position:top}
+.thumb figcaption{padding:2px 8px;border-top:1px solid var(--hair);background:var(--surface);font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+/* ── S4-G: the Ticket page (2.5), a project's memory (2.8) ── */
+.tix .sec,.mem .note{border-bottom:1.5px solid var(--ink)}
+.tix .sec-h h3,.mem .sec-h h3{margin:0;font:700 16px/1.3 var(--font-ui);overflow-wrap:anywhere}
+.t-head{display:grid;gap:8px 16px;padding:10px 14px 11px;border-bottom:1.5px solid var(--ink);min-width:0}
+.t-head>*{margin:0}
+.t-head-id{display:grid;gap:4px;align-content:start;min-width:0}
+.t-head-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;min-width:0}
+.t-head-meta .crumbs{font-size:12.5px}
+.t-head-meta .crumbs a{min-height:22px}
+.t-sep{font-size:12.5px;color:var(--hair)}
+.t-filed{margin:0;font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+.t-head h2{margin:0;font:700 20px/1.22 var(--font-ui);overflow-wrap:anywhere}
+.t-head .row{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;font-size:13px;color:var(--ink-2)}
+.t-wait{display:inline-flex;align-items:center;gap:6px}
+/* TK4: each waiting card's pennant and fact, as its card says them. */
+.t-cards{display:grid;gap:8px;padding-top:6px;border-top:1px solid var(--hair)}
+.t-card{display:grid;gap:4px;justify-items:start;min-width:0}
+.t-card>*{max-width:100%}
+.t-card .q{max-width:72ch}
+.t-card.finished .q,.t-card.review .q{border-left-color:var(--hair)}
+.t-head q,.tix q{quotes:"\201C" "\201D"}
+/* Compact ticket controls: status & verbs grouped beside the title on desktop, stacked cleanly on phones. */
+.t-head-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0}
+.t-head-ctl .btn{min-height:30px;padding:3px 10px;box-shadow:2px 2px 0 var(--hair)}
+/* The status control (T2): 30px select matching the action buttons; auto-saves with JS unless Archived (which asks why). */
+.t-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;min-width:0}
+.t-status .label{color:var(--ink-2)}
+.t-status select{height:30px;min-height:30px;padding:0 24px 0 8px;font-size:13px;line-height:1.2}
+.t-status .t-why{flex:1 1 200px}
+.t-status .t-why input{height:30px;min-height:30px;padding:0 8px;font-size:13px}
+.t-status:not(:has(option[value="archived"]:checked)) .t-why{display:none}
+.js-on .t-status[data-status-auto]:not(.refused):not(:has(option[value="archived"]:checked)) .t-status-go{display:none}
+.t-status.busy{opacity:.55}
+.t-status .err{flex-basis:100%}
+.t-verbs{display:grid;grid-template-columns:auto auto;justify-content:start;justify-items:start;align-items:center;gap:4px 8px;min-width:0}
+.t-verbs:not(:has(.halt)){grid-template-columns:auto}
+.t-verbs>.acts{grid-column:1;grid-row:1;gap:8px}
+.t-verbs .halt{display:contents}
+.t-verbs .halt form{grid-column:2;grid-row:1;margin:0}
+.t-verbs>.dest{grid-column:1 / -1;font-size:11.5px}
+.t-verbs .halt .from{display:none;grid-column:1 / -1;max-width:44ch;font-size:11.5px}
+.t-verbs .halt form[data-armed="1"]+.from{display:block}
+.v-move select{min-height:40px;font-size:14px}
+.field textarea,.field input[type=file]{min-width:0;width:100%;padding:6px 8px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);font:400 15px/1.45 var(--font-ui)}
+.field textarea{min-height:96px;resize:vertical}
+/* A ticket's one-line fields are prose like its long ones, so its Title is typed in the same face as its Overview, not the typed face settings use. */
+.tix .field input[type=text]{font-family:var(--font-ui)}
+.pad h4{margin:4px 0 0;color:var(--ink-2)}
+.pad h4:first-child{margin-top:0}
+.t-list{margin:0;padding:0;list-style:none}
+.t-list>li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:6px 0;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}
+.t-list>li:last-child{border-bottom:0}
+.t-list form{display:contents}
+.pad-list>li{padding-left:14px;padding-right:14px}
+/* Inline add rows on Ticket (tasks, deps, images): control and Add button share an exact 32px height. */
+.t-add{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px;min-width:0}
+.t-add .field{flex:1 1 160px;min-width:0}
+.t-add select,.t-add input[type=text]{height:32px;min-height:32px;padding:0 9px;font-size:13px;line-height:1.2}
+.t-add select{width:100%;padding-right:26px;text-overflow:ellipsis}
+.t-add input[type=file]{min-height:32px;padding:4px 8px;font-size:13px}
+.t-add .btn.sm{height:32px;min-height:32px;padding:0 11px}
+/* Its help and its refusal sit beneath the row, outside the field, so the button lines up with the control, not the help (P1-3). */
+.t-add .err,.t-add .field-help{flex-basis:100%;margin:0}
+/* Waits on, holds up: two crisp sub-blocks separated by a hairline; muted placeholder until a ticket is picked. */
+.t-dep-group{display:grid;gap:6px;padding:10px 14px 12px;min-width:0}
+.t-dep-group+.t-dep-group{border-top:1px solid var(--hair)}
+.t-dep-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.t-dep-h h4{margin:0;color:var(--ink-2)}
+.t-dep-h .dest{margin:0;font-size:12px}
+.t-dep-add{flex-wrap:nowrap;align-items:center}
+.t-dep-add:has(.err){flex-wrap:wrap}
+.t-dep-add select:has(option[value=""]:checked){color:var(--ink-2);font-weight:400}
+.t-dep-add:has(select:invalid) button[type="submit"]{opacity:.5}
+/* Now's labels are longer than Peek's ("Workspace", "Services"). */
+.tix .facts>div{grid-template-columns:112px minmax(0,1fr)}
+.t-svcs{margin:0;padding:0;list-style:none}
+.t-svcs li{overflow-wrap:anywhere}
+.t-svcs li.stopped{display:grid;gap:4px;padding:4px 0}
+.t-svcs a{display:inline-flex;align-items:center;min-height:32px}
+/* The workspace's moves, atop Now: Open workspace in Chrome, then Start and Stop services. */
+.t-ws{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 14px;border-bottom:1px solid var(--hair)}
+.t-ws form{display:contents}
+/* The live terminal: Peek's pane in the page, watched until focused; it scrolls inside itself, never the page. */
+.t-term{min-width:0;overflow:hidden}
+.t-term .term{flex:none;height:300px;min-height:0}
+.t-term-state{flex:none;padding:0 6px;border:1px solid #73838d;color:#cfe3ec;font:700 10px/1.6 var(--font-ui);letter-spacing:.06em;text-transform:uppercase}
+.t-term[data-term-live="1"] .t-term-state{border-color:#8fd19e;color:#8fd19e}
+.t-term.held .t-term-state,.t-term.held .barline a{border-color:var(--ink);color:var(--ink)}
+.t-term.held .barline .btn.ghost{border-color:var(--ink);color:var(--ink)}
+/* The ticket's fields (T1): each its text, then a fold with its form, which works with scripts off. */
+.tfs{display:grid}
+.tf{display:grid;gap:4px;padding:10px 14px 12px;border-bottom:1px solid var(--hair);min-width:0}
+.tf:last-child{border-bottom:0}
+.tf>*{margin:0}
+.tf-text{white-space:pre-wrap;overflow-wrap:anywhere;max-width:72ch}
+.edit>summary{display:inline-flex;align-items:center;gap:6px;min-height:32px;font-size:13px;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none}
+.edit>summary::-webkit-details-marker{display:none}
+.edit>summary::before{content:"";width:0;height:0;border-left:6px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .18s cubic-bezier(.22,1,.36,1)}
+.edit[open]>summary::before{transform:rotate(90deg)}
+.edit form{display:grid;gap:8px;padding:8px 0 4px;max-width:72ch}
+/* Empty optional spec fields fold into compact native <details> pills (F1 no-JS safe). */
+.t-add-fields{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;padding:10px 14px 12px;border-top:1px solid var(--hair);background:var(--bg)}
+.t-add-field{min-width:0;max-width:100%}
+.t-add-field>summary{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:3px 9px;border:1px dashed var(--hair);background:var(--surface);color:var(--ink-2);font:600 12.5px/1.3 var(--font-ui);cursor:pointer;list-style:none;transition:background-color .13s ease,border-color .13s ease,color .13s ease}
+.t-add-field>summary::-webkit-details-marker{display:none}
+.t-add-field>summary>span[aria-hidden]{display:inline-block;font:700 14px/1 var(--font-ui);transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.t-add-field>summary:hover{border-color:var(--ink);border-style:solid;background:var(--band);color:var(--ink)}
+.t-add-field[open]{flex:1 0 100%;border:1px solid var(--ink);background:var(--surface);padding:8px 10px 10px}
+.t-add-field[open]>summary{border:0;padding:0;min-height:24px;background:transparent;color:var(--ink)}
+.t-add-field[open]>summary>span[aria-hidden]{transform:rotate(45deg)}
+.t-add-field form{display:grid;gap:8px;padding:8px 0 2px;max-width:72ch}
+/* Images: thumbnails in a grid that never widens the page (R1). */
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;margin:0;padding:12px 14px;list-style:none}
+.thumbs li{display:grid;gap:4px;align-content:start;min-width:0}
+.thumbs figure{margin:0;min-width:0}
+.thumbs a{display:block;overflow:hidden;border:1.5px solid var(--ink);background:var(--grid),var(--bg)}
+.thumbs img{display:block;width:100%;height:120px;object-fit:contain}
+.thumbs figcaption{margin-top:4px;font-size:12.5px;color:var(--ink-2);overflow-wrap:anywhere}
+/* Armed, its button says what the second press does, which may not fit a thumbnail's width: it wraps. */
+.thumbs .btn{max-width:100%;white-space:normal;text-align:left}
+/* The Task Board (docs/VISION.md §2): his pins and tasks as cards, the status on their left edge; the agent's plan a to-do list folded beneath them. */
+.t-tk-tally{margin-left:auto;padding:1px 7px;border:1px solid var(--hair);background:var(--surface);color:var(--ink);font:700 11.5px/1.45 var(--font-typed);font-variant-numeric:tabular-nums}
+.t-tk-tally[data-complete="true"]{background:var(--teal-bg);border-color:var(--teal);color:var(--teal-ink)}
+.t-tk-err{margin:10px 14px 0}
+.t-tk-mine{display:grid;gap:8px;padding:10px 14px 12px;min-width:0}
+.t-tk-mine>h4{margin:0;color:var(--ink-2)}
+.t-tasks{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.t-tk{border:1px solid var(--ink);border-left:3.5px solid var(--amber);background:var(--surface);min-width:0}
+.t-tk[data-status="doing"]{border-left-color:var(--cobalt)}
+.t-tk[data-status="review"]{border-left-color:var(--teal)}
+.t-tk[data-status="done"]{border-left-color:var(--ink-2)}
+.t-tk[data-blocked]{border-left-color:var(--crimson)}
+.t-tk-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 8px;padding:8px 10px 4px;min-width:0}
+.t-tk-st{flex:none;margin-top:1px;padding:0 6px;border:1px solid var(--amber);background:#fef3c7;color:#7c2d12;font:700 10px/1.6 var(--font-ui);letter-spacing:.06em;text-transform:uppercase}
+.t-tk-st[data-status="doing"]{border-color:var(--cobalt);background:#dbeafe;color:#1e3a8a}
+.t-tk-st[data-status="review"]{border-color:var(--teal);background:var(--teal-bg);color:var(--teal-ink)}
+.t-tk-st[data-status="done"]{border-color:var(--ink-2);background:#e2e8f0;color:#334155}
+.t-tk-st[data-status="blocked"]{border-color:var(--crimson);background:#fde8eb;color:var(--crimson)}
+.t-tk-kind{flex:none;margin-top:1px;padding:0 6px;border:1px solid var(--ink);background:var(--ink);color:var(--surface);font:700 10px/1.6 var(--font-typed);letter-spacing:.06em;text-transform:uppercase}
+.t-tk-title{flex:1 1 200px;margin:0;font:600 14px/1.38 var(--font-ui);overflow-wrap:anywhere}
+.t-tk[data-status="done"] .t-tk-title{color:var(--ink-2)}
+.t-tk-open{flex:none;margin-left:auto;display:inline-flex;align-items:center;padding:1px 7px;border:1px solid var(--hair);background:var(--bg);font:600 11.5px/1.55 var(--font-ui);text-decoration:none;white-space:nowrap}
+.t-tk-open:hover{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+.t-tk-why{margin:0;padding:0 10px 4px;font-size:12.5px;color:var(--crimson);overflow-wrap:anywhere}
+.t-tk-meta{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:2px 10px 8px;font-size:11.5px;color:var(--ink-2);min-width:0}
+.t-tk-path{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.t-tk-target{overflow-wrap:anywhere}
+.t-tk-id{margin-left:auto}
+.t-tk-acts{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 8px}
+.t-tk-acts form{display:contents}
+/* A task's conversation, folded: its count and latest line closed; its messages and the reply open. */
+.t-tk-conv{border-top:1px dashed var(--hair);background:var(--bg);min-width:0}
+.t-tk-conv>summary{display:flex;align-items:center;gap:7px;min-height:32px;padding:4px 10px;font-size:12px;color:var(--ink-2);cursor:pointer;list-style:none;min-width:0}
+.t-tk-conv>summary::-webkit-details-marker{display:none}
+.t-tk-conv>summary::before{content:"";flex:none;width:0;height:0;border-left:5px solid currentColor;border-top:3.5px solid transparent;border-bottom:3.5px solid transparent;transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.t-tk-conv[open]>summary::before{transform:rotate(90deg)}
+.t-tk-conv>summary:hover{background:var(--band);color:var(--ink)}
+.t-tk-conv-n{flex:none;font:700 10.5px/1.3 var(--font-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+.t-tk-conv-last{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-tk-conv[open]>summary>.t-tk-conv-last{display:none}
+.t-tk-msgs{display:grid;gap:6px;margin:0;padding:4px 10px 8px;list-style:none}
+.t-tk-msg{display:grid;gap:3px;padding:6px 8px;border:1px solid var(--band);border-left:3px solid var(--amber);background:#fbf5de;min-width:0}
+.t-tk-msg[data-author="agent"]{border-color:#99d5cc;border-left-color:var(--teal);background:var(--teal-soft)}
+.t-tk-msg-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;font-size:12px;color:var(--ink-2)}
+.t-tk-body{margin:0;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
+.t-tk-reply{padding:4px 10px 10px}
+.t-tk-reply textarea{min-height:56px}
+/* A message's screenshots: crop then viewport, each opening full size in a new tab. */
+.t-tk-shots{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0 10px 8px;list-style:none}
+.t-tk-msg .t-tk-shots{padding:2px 0 0}
+.t-tk-shots li{display:grid;gap:2px;justify-items:start;min-width:0}
+.t-tk-shots a{display:block;border:1px solid var(--ink);background:var(--grid),var(--bg);transition:transform .12s ease,box-shadow .12s ease}
+.t-tk-shots a:hover,.t-tk-shots a:focus-visible{transform:translateY(-1px);box-shadow:2px 2px 0 var(--ink)}
+.t-tk-shots img{display:block;height:76px;width:auto;max-width:160px;object-fit:contain}
+.t-tk-shot-k{font:700 9.5px/1.3 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.t-tk-done{border:1px solid var(--hair)}
+.t-tk-done>summary{min-height:36px;font-size:13px}
+.t-tk-done>.t-tasks{padding:8px}
+/* The agent's plan: its to-do list's marks, a blocked step in crimson. */
+.t-plan{border-top:1px solid var(--ink)}
+.todo .is-blocked{color:var(--crimson)}
+.t-pl-step{display:grid;gap:4px;min-width:0}
+.t-pl-step .t-tk-why{padding:0}
+.t-pl-step .t-tk-conv{margin-top:2px;font-weight:400;color:var(--ink)}
+/* The log: who did it, a quiet tag before each sentence; his set apart, never in his words' colour (K2). */
+.who{display:inline-block;margin-right:4px;padding:0 5px;border:1px solid var(--hair);font:600 11px/1.6 var(--font-ui);letter-spacing:.04em;color:var(--ink-3)}
+.who.you{border-color:var(--ink);color:var(--ink)}
+/* A project's memory: each note as escaped text, wrapping inside its box; its paths, written from ~, wrap anywhere (R2). */
+.mem .typed,.mem .crumbs,.mem h2{overflow-wrap:anywhere}
+.note-text{margin:0;padding:10px 14px 14px;font:400 13px/1.55 var(--font-typed);white-space:pre-wrap;overflow-wrap:anywhere}
+/* A line the page says about what it shows (the Chart's view gone or unknown). */
+.said{display:grid;gap:10px;margin:0;padding:10px 14px 12px}
+@container page (min-width: 720px){
+  .t-head:has(>.t-head-ctl){grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 20px}
+  .t-head-id{grid-column:1}
+  .t-head-ctl{grid-column:2;display:grid;justify-items:end;align-content:start;gap:6px}
+  .t-head>.t-cards{grid-column:1 / -1}
+  .t-head:has(.t-status option[value="archived"]:checked),.t-head:has(.t-status.refused){grid-template-columns:minmax(0,1fr)}
+  .t-head:has(.t-status option[value="archived"]:checked) .t-head-ctl,.t-head:has(.t-status.refused) .t-head-ctl{grid-column:1;display:flex;justify-content:space-between;align-items:flex-start}
+  .t-verbs{justify-content:end;justify-items:end;text-align:right}
+  .t-verbs .acts{justify-content:flex-end}
+}
+@container page (min-width: 900px){
+  .said{padding-left:18px;padding-right:18px}
+  .t-head{padding:10px 18px 11px}
+  .t-head h2{font-size:22px}
+  /* R9: the document stays in phone order; the desk places what happens now, its links, and log beside the ticket's own words, so neither column runs on alone. */
+  .tix{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:stretch}
+  .tix>.t-head{grid-column:1 / -1}
+  .tix>.t-main{grid-column:1;grid-row:2}
+  .tix>.t-side{grid-column:2;grid-row:2;border-left:1.5px solid var(--ink)}
+  .tix>.t-main>.sec:last-child{border-bottom:0}
+  /* The live terminal takes the desk's width beneath the head; the two columns follow it. */
+  .tix>.t-term{grid-column:1 / -1;grid-row:2}
+  .tix:has(>.t-term)>.t-main,.tix:has(>.t-term)>.t-side{grid-row:3}
+  .t-term .term{height:420px}
+  .tf,.t-add-fields,.thumbs,.t-tk-mine,.t-ws,.t-dep-group,.pad-list>li{padding-left:18px;padding-right:18px}
+  .t-tk-err{margin-left:18px;margin-right:18px}
+  .note-text{padding-left:18px;padding-right:18px}
+}
+/* ── S4-F: the full Chart (2.2): views, chips, Table and Board, editing in place, drag and drop ── */
+.chart-grid{display:grid;min-width:0}
+.chart-main{min-width:0}
+/* ViewList: a crisp horizontal strip across the top of the 900 px sheet (same margins as Deck/Fleet/Settings). */
+.views{padding:7px 14px;background:var(--band);border-bottom:1px solid var(--ink)}
+.views ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.views a{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 10px;border:1px solid var(--ink);background:var(--surface);font-size:13px;font-weight:500;text-decoration:none;overflow-wrap:anywhere;transition:background-color .13s ease,color .13s ease}
+.views a[aria-current]{background:var(--ink);color:var(--surface)}
+.views .n{font:400 11.5px/1 var(--font-typed);opacity:.78}
+.views a[aria-current] .n{opacity:.85}
+/* 1-click project filter strip inside Chart tools. */
+.vbar ul{display:flex;flex-wrap:wrap;gap:5px;margin:0;padding:0;list-style:none}
+.vbar a{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 9px;border:1px solid var(--hair);background:var(--surface);font-size:12.5px;text-decoration:none;overflow-wrap:anywhere;transition:background-color .13s ease,border-color .13s ease,color .13s ease}
+.vbar a[aria-current]{background:var(--ink);border-color:var(--ink);color:var(--surface);font-weight:600}
+.vbar .n{font:400 11.5px/1 var(--font-typed);opacity:.78}
+/* A name and its count are centred on their capitals, not on their line boxes: Libre Franklin and Courier Prime carry different ascents and descents, so centred line boxes left the counts riding high or low by a pixel or more. */
+.views a>*,.vbar a>*,.col-head>h3>*,.tools-h>h2,.tools-h>.cnt{text-box:trim-both cap alphabetic}
+.chart-rows .tools{display:grid;gap:7px}
+.chart-rows[data-kind="board"] .tools{border-bottom:0;padding-bottom:8px}
+.tools-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.tools-bar>.vbar{order:1;margin-right:auto}
+.tools-bar>.tools-f{display:contents}
+.tools-bar .sel,.tools-bar .vf>.apply{order:2}
+.tools-break{order:3;flex-basis:100%;height:0;margin-top:-6px}
+.tools-bar>.chips{order:4;display:flex;flex-wrap:wrap;gap:6px}
+.tools-bar .chip{min-height:26px;padding:1px 8px;font-size:12px}
+.tools-bar .filt{order:5}
+.tools-bar .filt>summary.f{min-height:26px;padding:1px 9px;font-size:12px}
+.tools-save{order:6;margin-left:auto;display:flex;align-items:center;gap:6px}
+.tools-save:has(.sv[open]){flex-basis:100%;margin-left:0}
+.tools-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.tools-h h2{margin:0;font:700 17px/1.3 var(--font-ui);overflow-wrap:anywhere}
+.tools-h .cnt{font:400 13px/1 var(--font-typed);color:var(--ink-2)}
+.tools .said{margin:0;font-size:13.5px;color:var(--ink-3)}
+/* Segmented: Table or Board. */
+.seg{display:inline-flex;margin-left:auto}
+.seg a{display:inline-flex;align-items:center;min-height:32px;padding:2px 10px;border:1.5px solid var(--ink);background:var(--surface);font:700 11px/1.6 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
+.seg a+a{border-left:0}
+.seg a[aria-current]{background:var(--ink);color:var(--surface)}
+.chips{margin:0;padding:0;list-style:none}
+.chip{white-space:normal;overflow-wrap:anywhere}
+.chip b{margin:0 .3em}
+.chip>[aria-hidden]{margin-left:.45em}
+.tools-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.vf{display:contents}
+.sel{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.chart-rows input:not([type=checkbox]):not([type=hidden]){min-height:32px;min-width:0;padding:3px 6px;border:1px solid var(--ink);background:var(--surface);color:var(--ink);font:400 14px/1.3 var(--font-ui)}
+.chart-rows select{min-height:32px;padding:3px 26px 3px 9px;font-size:13px}
+.chart-rows details>summary{list-style:none;cursor:pointer}
+.chart-rows details>summary::-webkit-details-marker{display:none}
+/* Save view and + Ticket open beneath their row; + Filter opens as a floating popover so content never shifts. */
+.sv[open],.newt[open]{flex-basis:100%}
+.filt{position:relative}
+.filt-b{position:absolute;top:calc(100% + 6px);left:0;z-index:40;display:grid;gap:7px;width:min(676px,calc(100cqi - 44px));max-height:min(74dvh,620px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:10px 12px 0;background:var(--surface);border:1.5px solid var(--ink);box-shadow:6px 6px 0 var(--hair);scrollbar-width:thin;scrollbar-color:var(--hair) transparent}
+.fl{min-width:0;margin:0;padding:4px 9px 6px;border:1px solid var(--hair)}
+.fl legend{padding:0 4px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.fl select{min-height:26px;padding:2px 24px 2px 7px;margin:1px 8px 2px 0;font-size:12.5px}
+.ck{display:inline-flex;align-items:center;gap:4px;min-height:26px;margin-right:9px;font-size:13px}
+.ck input{width:15px;height:15px;margin:0;accent-color:var(--ink)}
+.hint-l{margin:2px 0 0;font-size:12.5px;color:var(--ink-2)}
+.filt>summary{display:inline-flex;align-items:center;gap:6px}
+.filt>summary::before{content:"";flex:none;width:0;height:0;border-left:7px solid var(--ink);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;transition:transform .18s cubic-bezier(.22,1,.36,1)}
+.filt[open]>summary::before{transform:rotate(90deg)}
+.filt[open]>summary.f{border-color:var(--ink);background:var(--band)}
+/* Drop main's view-transition stacking context while + Filter is open so .filt-b (z:40) floats over .tabs (z:20) while cards/rows stay underneath .tabs. */
+main:has(.filt[open]){view-transition-name:none}
+/* Sticky Apply bar pinned to the foot of the scrollable filter popover; its shadow says rows go on beneath it, and the gap above it keeps the last row whole once scrolled to the end (P1-4). */
+.filt-go{position:sticky;bottom:0;z-index:2;grid-column:1 / -1;display:flex;align-items:center;gap:10px;margin:12px -12px 0;padding:8px 12px 10px;background:var(--surface);border-top:1px solid var(--hair);box-shadow:0 -8px 10px -8px rgb(12 12 12/.22)}
+@container page (min-width: 600px){
+  .filt-b{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .filt-b>.fl{grid-column:1 / -1}
+  .filt-b>.fl:has(#fl-machine,#fl-filed,#fl-pr,#fl-waits){grid-column:auto}
+  /* With no machine to filter by, its fieldset is left out (P1-4): the odd half-width one left over takes the row. */
+  .filt-b:not(:has(#fl-machine))>.fl:has(#fl-waits){grid-column:1 / -1}
+}
+@media (pointer: coarse){
+  .filt .ck{min-height:44px}
+  .filt .fl select{min-height:44px}
+}
+.newt{margin-left:0}
+.sv-f,.nt-f{display:grid;gap:6px;max-width:520px;padding:8px 0}
+.nt-f>.btn{justify-self:start;margin-top:4px}
+.sv-f>.btn{justify-self:start}
+.sv-f label,.nt-f label,.ed-f label{font-size:13px;color:var(--ink-2)}
+.ed-row{display:flex;gap:6px;min-width:0}
+.ed-row>input,.ed-row>select{flex:1 1 auto}
+/* A row's controls sit above the link that covers it. */
+.trow .st,.trow .ed,.kc .st,.kc .ed,.kc a:not(.open):not(.kc-open),.kc .word,.trow .c-agent form,.kc .kc-a form{position:relative;z-index:2}
+.st{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;max-width:100%}
+.st select{max-width:100%}
+.c-status.attn select{color:var(--attention);font-weight:700}
+.trow .c-status{white-space:normal}
+.ed{margin-top:2px}
+.ed>summary{display:inline-flex}
+.ed[open]{padding:6px 0 2px}
+.ed-f{display:grid;gap:4px;max-width:480px;margin:0 0 8px}
+.ed-place{display:flex;flex-wrap:wrap;gap:6px}
+.ed .err,.st .err,.add-f .err,.sv-f .err,.nt-f .err{flex-basis:100%}
+/* A status's reason wraps beneath its select and Set, never widening its cell, which would squeeze the row's others. */
+.st .err{contain:inline-size}
+/* The row closing each group: a ticket added here. */
+.rows>.add{padding:6px 14px 8px;border-top:1px solid var(--hair)}
+.add-f{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.add-f label{font-size:13px;color:var(--ink-2)}
+.add-f input[name=title]{flex:1 1 180px}
+/* The Board: columns in route order, scrolling sideways in their own box (R1). */
+/* Positioned, so what it holds that is positioned (a count said to a screen reader) scrolls inside it, never widening the page. */
+.board{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);overflow-x:auto;overscroll-behavior-x:contain;border-top:1px solid var(--ink)}
+.col{position:relative;display:flex;flex-direction:column;min-width:0;min-height:240px;border-right:1px solid var(--ink);background:var(--bg)}
+.col:last-child{border-right:0}
+.col-head{position:relative;flex:none;background:var(--band);border-bottom:1px solid var(--ink)}
+.col-head>h3{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:29px;margin:0;padding:6px 34px 6px 10px;font:700 11px/1.4 var(--font-ui);letter-spacing:.07em;text-transform:uppercase}
+.col-head>h3 .n{font:700 12px/1.4 var(--font-typed);letter-spacing:0}
+.col-head>.add{padding:0}
+.col-add>summary.col-plus{position:absolute;right:5px;top:3px;width:24px;height:24px;display:grid;place-items:center;border:1px solid transparent;background:transparent;color:var(--ink);font:700 16px/1 var(--font-ui);text-decoration:none;transition:background-color .13s ease,border-color .13s ease,color .13s ease}
+.col-add>summary.col-plus>span[aria-hidden]{display:inline-block;transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.col-add>summary.col-plus:hover{background:var(--surface);border-color:var(--ink)}
+.col-add[open]>summary.col-plus{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.col-add[open]>summary.col-plus>span[aria-hidden]{transform:rotate(45deg)}
+.col-add .add-f{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:8px 10px 10px;background:var(--surface);border-top:1px solid var(--hair)}
+.col-add .add-f input,.col-add .add-f select{width:100%}
+.col-add .add-f label{font-size:12px}
+.col-add .add-f .btn,.col-add .add-f .not-saved{justify-self:start}
+.col-foot-add{min-width:0}
+.col-add-foot>summary.col-foot-btn{display:flex;align-items:center;gap:6px;width:100%;min-height:34px;padding:5px 9px;border:1px dashed var(--hair);background:transparent;color:var(--ink-2);font:600 12.5px/1.3 var(--font-ui);transition:background-color .13s ease,border-color .13s ease,color .13s ease}
+.col-add-foot>summary.col-foot-btn>span[aria-hidden]{display:inline-block;font:700 15px/1 var(--font-ui);transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.col-add-foot>summary.col-foot-btn:hover{background:var(--surface);border-color:var(--ink);color:var(--ink)}
+.col-add-foot[open]{background:var(--surface);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--hair)}
+.col-add-foot[open]>summary.col-foot-btn{border:0;background:var(--band);color:var(--ink)}
+.col-add-foot[open]>summary.col-foot-btn>span[aria-hidden]{transform:rotate(45deg)}
+/* Positioned so .sr inside cards/footers stays clipped to the column's scroll box instead of stretching .board's vertical scrollHeight. */
+.cards{position:relative;display:grid;align-content:start;gap:8px;margin:0;padding:8px;list-style:none}
+.kc{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px 9px 7px;background:var(--surface);border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--hair);transition:transform .13s cubic-bezier(.22,1,.36,1),box-shadow .13s cubic-bezier(.22,1,.36,1)}
+.kc .kc-open{position:absolute;inset:0;z-index:0}
+.kc-top{position:relative;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0;pointer-events:none}
+.kc-top a{pointer-events:auto}
+.kc-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;margin-top:2px}
+.kc.far{border-style:dashed;box-shadow:none}
+.kc .open{position:relative;z-index:2;align-self:flex-start;font:700 13.5px/1.32 var(--font-ui);text-decoration:none;overflow-wrap:anywhere;transition:background-color .12s ease}
+.kc .open:hover{text-decoration:underline}
+.js-on .kc[data-drag] .open{cursor:text}
+.js-on .kc[data-drag] .open:hover{background:var(--mine);text-decoration:none;box-shadow:-3px 0 0 var(--mine),3px 0 0 var(--mine)}
+.kc-inline-title{position:relative;z-index:3;box-sizing:border-box;width:calc(100% + 8px);min-height:22px;margin:-2px -4px;padding:2px 4px;border:1.5px solid var(--ink);background:var(--mine);color:var(--ink);font:700 13.5px/1.32 var(--font-ui);resize:none;overflow:hidden}
+.kc small{position:relative;z-index:1;pointer-events:none;display:block;font-size:12px;line-height:1.35;color:var(--ink-2);overflow-wrap:anywhere}
+.kc small.why{color:var(--attention)}
+.kc-s{flex:0 0 auto;font-size:11px;color:var(--ink-2);white-space:nowrap}
+.kc:hover .kc-s .typed{color:var(--ink);text-decoration:underline}
+.kc-a{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere}
+.kc>.badge-threads{position:relative;z-index:2;align-self:flex-start}
+.kc-a form{display:inline}
+.kc .ed{margin:0}
+.kc .ed>summary{min-height:22px;font-size:12px}
+.kc .ed[open]{flex-basis:100%;padding:6px 0 2px;border-top:1px solid var(--hair);margin-top:4px}
+.vt{flex:0 1 auto;min-width:0;max-width:100%;padding:0 5px;background:var(--band);font:600 9.5px/1.55 var(--font-ui);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Desktop JS-on boards use drag-and-drop; tuck the status dropdown behind Edit (or keep visible on error / scripts-off). */
+.js-on .kc>.kc-st{display:none}
+.js-on .kc:has(.ed[open])>.kc-st,.js-on .kc>.kc-st:has(.err),.js-on .kc>.kc-st:has(.refused){display:block;padding-top:4px;border-top:1px solid var(--hair)}
+/* What the script adds: Set and Apply go, as a change posts or goes by itself. A refused status keeps Set, to make his choice again. */
+.js-on .st:not(.refused) .set,.js-on .vf>.apply{display:none}
+.trow[draggable=true],.kc[draggable=true]{cursor:grab}
+.dragging{opacity:.45}
+.drop-before{box-shadow:inset 0 3px 0 var(--ink)}
+.kc.drop-before{box-shadow:0 -3px 0 var(--ink),3px 3px 0 var(--hair)}
+.drop-after{box-shadow:inset 0 -3px 0 var(--ink)}
+.kc.drop-after{box-shadow:0 3px 0 var(--ink),3px 3px 0 var(--hair)}
+.drop-into{outline:2px dashed var(--ink);outline-offset:-3px}
+.posting{opacity:.6}
+/* F12, on every page that keeps his text (the Chart's forms, the file editors): what he typed or chose and hasn't saved
+   wears his colour (K2), with "not saved" beside the form's button (devhq.js devhqNotSaved); a hold that has kept an
+   update back says so in one line pinned to the rows' top edge, laid over them, so nothing moves as it comes or goes (M4). */
+select.unsaved,input.unsaved:not([type=checkbox]):not([type=hidden]),textarea.unsaved,.ck.unsaved{background-color:var(--mine)}
+.not-saved{align-self:center;padding:0 5px;background:var(--mine);color:var(--ink);font-size:12.5px;line-height:1.6;white-space:nowrap}
+.holdline-at{position:sticky;top:0;z-index:30;height:0}
+.holdline{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0;padding:6px 14px;background:var(--mine);color:var(--ink);border-bottom:1.5px solid var(--ink);font-size:14px}
+@container page (min-width: 900px){
+  .views{padding:7px 18px}
+  /* Keep the Kanban Board flush with the 900 px sheet width (matching the Chart header, Deck, Fleet, and Settings) with independently scrollable columns. */
+  .board{grid-auto-columns:minmax(224px,1fr);grid-template-rows:minmax(0,1fr);overflow-y:hidden;background:var(--bg);scrollbar-width:thin;scrollbar-color:var(--hair) transparent}
+  .col{max-height:max(420px,calc(100dvh - 245px));min-height:0;overflow:hidden}
+  .col>.cards{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:var(--hair) transparent}
+  .rows>.add{padding-left:18px;padding-right:18px}
+  .trow .c-status{text-align:left}
+  .ed>summary{min-height:24px}
+}
+
+/* ── The file editors, under Settings › Projects (S4 J, decision #37) ── */
+.pad-crumbs{padding:6px 14px 0}
+.pad-h{margin:0;padding:12px 14px 2px;font:700 15px/1.3 var(--font-ui)}
+.srow>.acts{flex:none}
+.srow>div>b.typed{overflow-wrap:anywhere}
+.file-sec .sec-h>*{min-width:0;overflow-wrap:anywhere}
+.file-form{max-width:none}
+.field textarea.file-text{min-height:240px;font:400 13.5px/1.5 var(--font-typed);tab-size:4}
+/* S16: the refusal is under the label, above the box. Text he hasn't saved is F12's (.unsaved, .not-saved, above). */
+.file-form .field>.field-error{margin:0 0 4px}
+@container page (min-width: 900px){
+  /* On the desk the box is as tall as the window leaves, never under 240 px (2.8). */
+  .field textarea.file-text{height:max(240px,calc(100dvh - 400px))}
+}
+.file-now pre{max-height:60vh;overflow:auto}
+@container page (min-width: 900px){
+  .pad-crumbs,.pad-h{padding-left:18px;padding-right:18px}
+}
+
+/* ── S4-H: keys and the palette (ui-spec §6, TopBar, Palette) ────────── */
+/* The hint: a magnifier in a 44 px target beside the gear below 900 px; from 900 px "Find" and its key, quieter than a page link. Gone while Peek's terminal holds the keyboard (ruling 11). */
+.find{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -8px 0 0;padding:0;border:0;background:none;color:var(--ink)}
+.find svg{width:22px;height:22px}
+.find-word,.find kbd{display:none}
+body:has([data-typing]) .find{display:none}
+kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--hair);border-bottom-width:2px;background:var(--surface);color:var(--ink);font:400 12px/1.5 var(--font-typed);text-align:center}
+/* A card or row j and k moved to: a ring inside its own edge, which a box that clips sideways can't cut. */
+.sig[tabindex="-1"]:focus-visible,.trow[tabindex="-1"]:focus-visible,.kc[tabindex="-1"]:focus-visible{outline:2px solid var(--attention);outline-offset:-2px}
+/* The palette: near the top, so its results grow downward under the field; the field 16 px, so a phone doesn't zoom. */
+.palette{width:min(600px,calc(100vw - 24px));margin-top:min(12vh,96px);max-height:calc(100dvh - min(12vh,96px) - 12px);display:none;flex-direction:column}
+.palette:popover-open{display:flex}
+.palette .hd label{font:700 16px/1.3 var(--font-ui)}
+.pal-f{padding:10px 14px 8px;border-bottom:1px solid var(--ink)}
+.pal-f input{display:block;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--ink);background:var(--surface);font:400 16px/1.4 var(--font-ui)}
+.pal-f .from{margin-top:6px}
+.pal-results{flex:1 1 auto;min-height:0;overflow:auto}
+.pal-o{all:unset;box-sizing:border-box;display:grid;grid-template-columns:62px minmax(0,1fr);grid-template-areas:"k l" ". d";align-items:baseline;gap:0 8px;width:100%;min-height:44px;padding:8px 14px;border-bottom:1px solid var(--hair);cursor:pointer}
+.pal-o:hover{background:var(--bg)}
+.pal-o.on,.pal-o[aria-selected="true"]{background:var(--band);box-shadow:inset 3px 0 0 var(--ink)}
+/* all:unset took the ring; drawn inside, since the list's scroll box would clip one outside. */
+.pal-o:focus-visible{outline:2px solid var(--attention);outline-offset:-2px}
+.pal-k{grid-area:k;font:600 10.5px/1.4 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+.pal-l{grid-area:l;font-weight:600;overflow-wrap:anywhere}
+.pal-d{grid-area:d;font-size:13px;color:var(--ink-2);overflow-wrap:anywhere}
+.pal-none{margin:0;padding:12px 14px;color:var(--ink-2)}
+.pal-desk{padding:8px 14px 12px;background:var(--bg)}
+.pal-desk h3{margin:0 0 4px;color:var(--ink-2)}
+.pal-desk ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.pal-desk p{margin:4px 0 0;font-size:14px}
+/* The key list: the keys, then what they do and where, one row each. */
+.keylist{width:min(520px,calc(100vw - 24px))}
+.keyrows{margin:0;padding:0;list-style:none}
+.keyrows li{display:grid;grid-template-columns:118px minmax(0,1fr);grid-template-areas:"kk kd" "kk kw";gap:0 10px;padding:6px 14px;border-bottom:1px solid var(--hair);font-size:14px}
+.keyrows .kk{grid-area:kk;line-height:1.9}
+.keyrows .or{font-size:12px;color:var(--ink-2)}
+.keyrows .kd{grid-area:kd}
+.keyrows .kw{grid-area:kw;font-size:12.5px;color:var(--ink-2)}
+.keylist>.from{padding:8px 14px 12px}
+@container page (min-width: 900px){
+  .find{display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;min-height:32px;margin:0;padding:3px 6px 3px 10px;border:1px solid var(--hair);color:var(--ink-2);font:600 11px/1.5 var(--font-ui);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .find svg{display:none}
+  .find-word{display:inline}
+  .find kbd{display:inline-block;min-width:0;padding:0 4px;letter-spacing:0;text-transform:none}
+}
+
+/* ── motion: cross-page transitions, boat glides, tactile feel ── */
+@view-transition{navigation:auto}
+.top{view-transition-name:topbar}
+.logo{view-transition-name:brand}
+.top h1{view-transition-name:page-title}
+.top nav{view-transition-name:topnav}
+.find{view-transition-name:topfind}
+.util{view-transition-name:toputil}
+main{view-transition-name:page-main}
+.tabs{view-transition-name:bottombar}
+::view-transition-group(root){animation-duration:.18s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+::view-transition-group(topbar),::view-transition-group(brand),::view-transition-group(page-title),::view-transition-group(topnav),::view-transition-group(topfind),::view-transition-group(toputil),::view-transition-group(bottombar){animation-duration:.22s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+::view-transition-old(page-title),::view-transition-new(page-title){width:auto;height:100%;object-fit:none;object-position:left center}
+::view-transition-group(page-main){animation-duration:.22s;animation-timing-function:cubic-bezier(.22,1,.36,1);overflow:clip}
+::view-transition-old(page-main),::view-transition-new(page-main){height:auto;min-height:100%;object-fit:none;object-position:top;animation-duration:.2s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+::view-transition-old(page-main){animation-name:vt-fade-out}
+::view-transition-new(page-main){animation-name:vt-fade-in}
+html[data-nav="forward"]::view-transition-old(page-main){animation-name:vt-fwd-out}
+html[data-nav="forward"]::view-transition-new(page-main){animation-name:vt-fwd-in}
+html[data-nav="back"]::view-transition-old(page-main){animation-name:vt-back-out}
+html[data-nav="back"]::view-transition-new(page-main){animation-name:vt-back-in}
+@keyframes vt-fade-out{from{opacity:1}to{opacity:0}}
+@keyframes vt-fade-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes vt-fwd-out{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-14px)}}
+@keyframes vt-fwd-in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes vt-back-out{from{opacity:1;transform:none}to{opacity:0;transform:translateX(14px)}}
+@keyframes vt-back-in{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+
+/* Boats: subtle hover buoy-lift (composes over @keyframes rock via standalone translate) and gliding wake. */
+.mk .art{transition:translate .16s cubic-bezier(.22,1,.36,1)}
+.mk:hover .art,.mk:focus-visible .art{translate:0 -2.5px}
+.mk:active .art{translate:0 1px}
+.mk[data-gliding]{z-index:5}
+.mk[data-gliding]::after{content:"";position:absolute;left:6px;right:6px;top:43px;height:2px;border-radius:2px;background:var(--hair);opacity:.65;pointer-events:none;animation:wake .48s ease-out forwards}
+@keyframes wake{0%{transform:scaleX(.4);opacity:.75}55%{transform:scaleX(1.35);opacity:.45}100%{transform:scaleX(1.6);opacity:0}}
+
+/* Tactile hover/press polish on navigation, controls, rows, and disclosures. */
+.navlink,.util,.find,.tabs a,.ranges a,.settabs a,.fold>summary,.edit>summary,.filt>summary,.track>summary,.trow,.srow,.berth,.ev,.pal-o{transition:background-color .13s ease,color .13s ease,border-color .13s ease}
+.field input,.field textarea,.field select{transition:border-color .13s ease,box-shadow .13s ease}
+.gauge>i{transition:background-size .42s cubic-bezier(.22,1,.36,1)}
+@media (hover:hover){
+  .btn:not(:disabled):not(.off):not(.flat):hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--hair)}
+  .btn.sm:not(:disabled):not(.off):not(.flat):hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--hair)}
+  .btn:not(:disabled):not(.off):not(.flat):active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--hair)}
+  .btn.flat:not(:disabled):not(.off):hover,.navlink:not([aria-current]):hover,.util:not([aria-current]):hover,.find:hover,.ranges a:not([aria-current]):hover,.settabs a:not([aria-current]):hover,.views a:not([aria-current]):hover,.vbar a:not([aria-current]):hover{background:var(--band);border-color:var(--ink)}
+  .kc:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--hair)}
+  .fold>summary:hover,.edit>summary:hover,.filt>summary:hover,.track>summary:hover,.trow:hover,.srow:hover,.berth:hover,.ev:hover{background:rgb(205 228 238/.32)}
+}
+@media (prefers-reduced-motion:no-preference){
+  details:not(.filt)::details-content{opacity:0;block-size:0;overflow-y:clip;transition:content-visibility .2s allow-discrete,opacity .18s ease,block-size .2s cubic-bezier(.22,1,.36,1)}
+  details:not(.filt)[open]::details-content{opacity:1;block-size:auto}
+  .filt[open]:not([data-settled])>.filt-b{animation:filt-pop .15s cubic-bezier(.22,1,.36,1)}
+}
+@keyframes filt-pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+/* Markdown in a message or a ticket's field: compact, sized by its container, never part of the page's outline. Last, so it wins over a container's pre-wrap. */
+.md-body{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.md-body *{margin:0}
+.md-body>*+*,.md-body li>*+*,.md-body blockquote>*+*{margin-top:.5em}
+.md-body li+li{margin-top:.15em}
+.md-body ul,.md-body ol{padding-left:1.4em}
+.md-body .md-h{font-weight:700;line-height:1.3}
+.md-body .md-h1{font-size:1.15em}
+.md-body .md-h2{font-size:1.08em}
+.md-body .md-h3,.md-body .md-h4,.md-body .md-h5,.md-body .md-h6{font-size:1em}
+.md-body code{padding:0 3px;background:var(--band);font-size:.9em}
+.md-body pre.md-code{padding:7px 10px;background:var(--screen);color:var(--screen-text);overflow-x:auto;white-space:pre;overflow-wrap:normal;font:400 12.5px/1.5 var(--font-typed)}
+.md-body pre.md-code code{padding:0;background:none;color:inherit;font:inherit}
+.md-body blockquote{padding-left:9px;border-left:2px solid var(--hair);color:var(--ink-3)}
+.md-body hr{border:0;border-top:1px solid var(--hair)}
+.md-body a{color:inherit;text-underline-offset:2px}
+.md-body .md-table{overflow-x:auto}
+.md-body table{border-collapse:collapse;font-size:.92em}
+.md-body th,.md-body td{padding:3px 8px;border:1px solid var(--hair);text-align:left;vertical-align:top}
+.md-body th{background:var(--band);font-weight:700}
+.md-body .md-ac{text-align:center}
+.md-body .md-ar{text-align:right}
+
+/* A blocked prompt's answers (web/prompt.ts): its screen folded, the prompt's own answers as buttons, a typed answer folded. */
+.prompt{display:grid;gap:8px;margin:8px 0 4px}
+.prompt .fold{border:1px solid var(--hair)}
+.prompt .fold>summary{min-height:36px;font-size:13px}
+.prompt-excerpt pre.cmd{max-height:240px;overflow:auto}
+.prompt-answers .btn{text-transform:none;letter-spacing:0;font-size:12.5px}
+.prompt-answers .btn.at-cursor:not(.danger){outline:1.5px dashed var(--hair);outline-offset:2px}
+.btn.danger{border-color:var(--crimson);color:var(--crimson)}
+.btn.danger:hover:not(:disabled){background:#fbe9eb}
+.prompt-reply form{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px}
+.prompt-reply input[type=text]{flex:1 1 220px;min-height:32px;padding:4px 8px;border:1px solid var(--ink);border-radius:0;background:var(--surface)}
+.prompt [data-posting="1"] .btn,.prompt[data-posting="1"] .btn{cursor:progress}

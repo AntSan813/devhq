@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stand-in TruffleHog for the tests: it finds nothing, at once. devhq's
+# pre-commit hook runs TruffleHog on every commit in a devhq workspace, and
+# the machine's own takes about 2 s. githooks.test.ts tests the scan with
+# stand-ins of its own, and the real one by its path.
+exit 0

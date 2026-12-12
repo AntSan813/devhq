@@ -1,0 +1,4 @@
+#!/usr/bin/env bun
+// Stand-in hc for the tests; see ../hc.ts.
+import { main } from "../hc.ts";
+main(process.argv.slice(2));

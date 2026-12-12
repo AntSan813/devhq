@@ -1,0 +1,4 @@
+#!/usr/bin/env bun
+// Stand-in claude for the tests; see ../claude.ts.
+import { main } from "../claude.ts";
+main(process.argv.slice(2));

@@ -1,0 +1,74 @@
+name: Chrome Extension Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "extension/**"
+      - "src/core/chrome-protocol.ts"
+      - "src/core/chrome-extension-pkg.ts"
+      - ".github/workflows/extension-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extension-release
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build unpacked MV3 Chrome extension
+        run: bun run ext:build
+
+      - name: Package devhq-canvas-extension.zip
+        run: |
+          test -f extension/dist/manifest.json
+          (cd extension/dist && zip -qr "$GITHUB_WORKSPACE/devhq-canvas-extension.zip" .)
+          unzip -l "$GITHUB_WORKSPACE/devhq-canvas-extension.zip"
+
+      - name: Publish rolling extension-latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="extension-latest"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES=$(cat <<EOF
+          Latest unpacked build of the **devhq Canvas** Chrome extension from \`main\` (\`${SHORT_SHA}\`).
+
+          ### Install once (fixed extension ID — stays pinned across macOS & Windows)
+          1. Download \`devhq-canvas-extension.zip\` below and unzip it into a fixed folder (for example \`~/devhq-extension\` on macOS/Linux or \`%USERPROFILE%\\devhq-extension\` on Windows).
+          2. Open \`chrome://extensions\`, enable **Developer mode**, and click **Load unpacked** → select that folder.
+          3. Run \`devhq chrome token\` on your dev server, enter the Host (e.g. \`192.168.0.10\` or \`127.0.0.1\`) and Token in the Side Panel settings, and click **Save & Connect**.
+
+          ### Future updates (3 seconds, keeps Host & Token)
+          Overwrite that same folder in place (or copy the one-liner from the Side Panel's **Update** badge when \`devhq serve\` has a newer build) and click **Reload** in the Side Panel.
+          EOF
+          )
+
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$TAG"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "devhq Canvas Chrome Extension (latest)" --notes "$NOTES"
+            gh release upload "$TAG" devhq-canvas-extension.zip --clobber
+          else
+            gh release create "$TAG" devhq-canvas-extension.zip \
+              --title "devhq Canvas Chrome Extension (latest)" \
+              --notes "$NOTES"
+          fi

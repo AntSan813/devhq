@@ -1,0 +1,4 @@
+#!/usr/bin/env bun
+// Stand-in gh for the tests; see ../gh.ts.
+import { main } from "../gh.ts";
+main(process.argv.slice(2));

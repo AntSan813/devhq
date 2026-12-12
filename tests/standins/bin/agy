@@ -1,0 +1,4 @@
+#!/usr/bin/env bun
+// Stand-in agy for the tests; see ../agent.ts.
+import { main } from "../agent.ts";
+main("agy", process.argv.slice(2));

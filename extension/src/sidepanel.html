@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>devhq</title>
+    <link rel="stylesheet" href="xterm.css" />
+    <link rel="stylesheet" href="sidepanel.css" />
+    <link rel="stylesheet" href="sea-view.css" />
+    <link rel="stylesheet" href="panel-annotator.css" />
+  </head>
+  <body>
+    <div class="shell" data-shell>
+      <!-- Row 1 (~34px): brand icon + session picker + unbind + update + conn + settings -->
+      <header class="top">
+        <img class="mark" src="icons/icon.png" alt="devhq" title="devhq" width="16" height="16" />
+
+        <div class="session-picker" data-session-picker>
+          <button
+            type="button"
+            class="session-trigger"
+            data-session-trigger
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-label="Terminal session"
+          >
+            <span class="status-dot" data-session-dot hidden></span>
+            <span class="orch-badge" data-session-orch hidden>ORCH</span>
+            <span class="shell-badge" data-session-shell hidden>SHELL</span>
+            <span class="host-badge" data-session-host hidden></span>
+            <span class="session-trigger-name" data-session-name>Select session…</span>
+            <span class="ticket-badge" data-session-ticket hidden></span>
+            <span class="session-trigger-id" data-session-id hidden></span>
+            <span class="caret" aria-hidden="true">▾</span>
+          </button>
+
+          <div class="session-menu" data-session-menu hidden>
+            <div class="session-search-wrap">
+              <input
+                type="search"
+                class="session-search"
+                placeholder="Find session, shell, or machine…"
+                autocomplete="off"
+                spellcheck="false"
+                data-session-search
+              />
+            </div>
+            <div class="session-list" role="listbox" data-session-list></div>
+            <div class="session-menu-foot" data-menu-foot hidden>
+              <div class="session-menu-foot-actions" data-menu-foot-actions>
+                <button type="button" class="session-menu-foot-toggle" data-menu-term-toggle hidden>
+                  + New terminal
+                </button>
+                <button type="button" class="session-menu-foot-toggle" data-menu-orch-toggle hidden>
+                  + Orchestrator
+                </button>
+              </div>
+              <div class="session-menu-term" data-menu-term-form hidden>
+                <div class="session-menu-term-row">
+                  <select
+                    class="conn-select menu-term-select"
+                    aria-label="Target machine"
+                    data-menu-term-machine
+                  ></select>
+                  <select
+                    class="conn-select menu-term-mode"
+                    aria-label="Terminal type"
+                    data-menu-term-mode
+                  >
+                    <option value="shell">Shell</option>
+                    <option value="claude">Claude</option>
+                    <option value="codex">Codex</option>
+                    <option value="agy">Antigravity</option>
+                    <option value="pi">Pi</option>
+                  </select>
+                </div>
+                <div class="session-menu-term-actions">
+                  <button type="button" class="btn sm" data-menu-term-go>Launch</button>
+                  <button
+                    type="button"
+                    class="icon-btn menu-orch-cancel"
+                    data-menu-term-cancel
+                    title="Cancel"
+                    aria-label="Cancel"
+                  >×</button>
+                </div>
+              </div>
+              <div class="session-menu-orch" data-menu-orch-form hidden>
+                <select
+                  class="conn-select menu-orch-select"
+                  aria-label="Project for orchestrator"
+                  data-menu-orch-select
+                ></select>
+                <button type="button" class="btn sm" data-menu-orch-go>Start</button>
+                <button
+                  type="button"
+                  class="icon-btn menu-orch-cancel"
+                  data-menu-orch-cancel
+                  title="Cancel"
+                  aria-label="Cancel"
+                >×</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn unbind-btn"
+          data-unbind-btn
+          title="Unbind this tab/origin from session"
+          aria-label="Unbind session"
+          hidden
+        >×</button>
+
+        <div class="top-right">
+          <button
+            type="button"
+            class="update-pill"
+            data-update-toggle
+            hidden
+            title="New extension build available on devhq serve"
+          >Update</button>
+          <button
+            type="button"
+            class="conn-pill"
+            data-conn-pill
+            data-state="disconnected"
+            title="Connection status"
+            aria-label="Connection status"
+          >
+            <span class="conn-dot" aria-hidden="true"></span>
+            <span class="conn-label" data-conn-label>Offline</span>
+          </button>
+          <button
+            type="button"
+            class="icon-btn settings-toggle"
+            data-settings-toggle
+            title="Settings"
+            aria-label="Settings"
+            aria-pressed="false"
+          >⚙</button>
+        </div>
+      </header>
+
+      <!-- Row 2 (~32px): Terminal | Tasks | Sea workspace tabs + Zoom + Annotate (Tasks keeps data-workspace-tab="threads") -->
+      <nav class="subbar" aria-label="devhq workspace">
+        <div class="ws-tabs" role="tablist">
+          <button type="button" class="ws-tab" role="tab" data-workspace-tab="terminal" aria-selected="true">
+            Terminal
+          </button>
+          <button type="button" class="ws-tab" role="tab" data-workspace-tab="threads" aria-selected="false">
+            <span>Tasks</span>
+            <span class="ws-count" data-thread-count>0</span>
+            <span class="answered-dot" data-threads-answered-dot hidden title="Ready to verify"></span>
+          </button>
+          <button type="button" class="ws-tab" role="tab" data-workspace-tab="sea" aria-selected="false">
+            <span>Sea</span>
+            <span class="ws-count" data-sea-count hidden>0</span>
+          </button>
+        </div>
+
+        <div class="subbar-right">
+          <div class="zoom-group" role="group" aria-label="Terminal zoom" data-zoom-group>
+            <button type="button" class="zoom-btn" data-zoom-out title="Zoom out (fit more columns)" aria-label="Zoom out">−</button>
+            <button type="button" class="zoom-val" data-zoom-reset title="Reset font size to 12px" aria-label="Reset zoom">12</button>
+            <button type="button" class="zoom-btn" data-zoom-in title="Zoom in (larger text)" aria-label="Zoom in">+</button>
+          </div>
+
+          <button type="button" class="inspect-panel-btn" data-panel-inspect data-devhq-pa hidden title="Annotate this panel (dev) — Esc to exit" aria-pressed="false">Inspect</button>
+
+          <button type="button" class="annotate-btn" data-picker-btn title="Annotate page (Alt+Shift+P)">
+            <span class="picker-dot" aria-hidden="true"></span>
+            <span data-picker-label>Annotate</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="banner" data-banner hidden></div>
+      <div class="binding-meta" data-binding-meta hidden></div>
+      <div class="agent-access" data-agent-access hidden></div>
+
+      <!-- Blocked Prompt Banner: the active session waits on a prompt; answer it from any tab -->
+      <section class="blocked-banner" data-blocked-banner aria-label="Blocked prompt" hidden>
+        <div class="blocked-head">
+          <span class="blocked-tag">Waiting on you</span>
+          <span class="blocked-title" data-blocked-title></span>
+          <button type="button" class="term-status-btn" data-blocked-refresh title="Read the prompt again">Refresh</button>
+          <button type="button" class="term-status-btn" data-blocked-terminal title="Answer it in the live terminal">Terminal</button>
+        </div>
+        <pre class="blocked-excerpt" data-blocked-excerpt hidden></pre>
+        <p class="blocked-note" data-blocked-note hidden></p>
+        <div class="blocked-options" data-blocked-options></div>
+        <form class="blocked-text" data-blocked-text hidden>
+          <input
+            type="text"
+            class="blocked-text-input"
+            placeholder="Type an answer…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Typed answer to the prompt"
+            data-blocked-text-input
+          />
+          <button type="submit" class="btn sm" data-blocked-text-send>Send</button>
+        </form>
+      </section>
+      <div class="queued-ready" data-queued-ready role="status" hidden>
+        <span class="queued-ready-text" data-queued-ready-text></span>
+        <button type="button" class="btn sm" data-queued-ready-send>Send queued</button>
+        <button type="button" class="icon-btn" data-queued-ready-dismiss title="Dismiss" aria-label="Dismiss">×</button>
+      </div>
+
+      <!-- Main body (~92%+ of panel height) -->
+      <main class="workspace" data-workspace>
+        <!-- Terminal workspace tab -->
+        <section class="term-pane" data-terminal-pane aria-label="Live terminal">
+          <div class="herdr-empty" data-herdr-empty>
+            <div class="empty-card">
+              <p class="empty-msg" data-herdr-empty-msg>
+                Select a session above to attach its live terminal.
+              </p>
+              <div class="orch-launch" data-orch-launch hidden>
+                <div class="orch-launch-head">
+                  <span class="orch-badge">ORCH</span>
+                  <span class="orch-launch-title">Project Orchestrator</span>
+                  <span class="orch-launch-model">Agent</span>
+                </div>
+                <div class="orch-launch-row">
+                  <select
+                    class="conn-select orch-select"
+                    aria-label="Registered project"
+                    data-orch-project
+                  ></select>
+                  <button type="button" class="btn sm orch-start-btn" data-orch-start>Start Orchestrator</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="term-wrap" data-term-wrap hidden>
+            <div class="term-status" data-term-status hidden></div>
+            <div class="term-box" data-term-box></div>
+            <div class="term-upload-pill" data-term-upload-pill hidden role="status">Uploading image…</div>
+            <div class="term-drop-overlay" data-term-drop-overlay hidden aria-hidden="true">
+              <span>Drop image to paste path</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- First-class full-height Tasks workspace tab: on a workspace's tab, its ticket's pins, tasks and agent plan -->
+        <section class="threads-pane" data-threads-pane aria-label="Tasks" hidden>
+          <div class="ws-banner" data-ws-banner hidden></div>
+          <div class="threads-toolbar">
+            <div class="seg-group" role="tablist" aria-label="Thread status">
+              <button type="button" class="seg-btn" data-thread-status="active" aria-selected="true">
+                Active <span data-thread-active-n>0</span>
+              </button>
+              <button type="button" class="seg-btn" data-thread-status="resolved" aria-selected="false">
+                Resolved <span data-thread-resolved-n>0</span>
+              </button>
+            </div>
+            <div class="seg-group" role="tablist" aria-label="Thread scope" data-thread-scope-group>
+              <button type="button" class="seg-btn" data-thread-scope="page" aria-selected="true" title="Threads on this page">Page</button>
+              <button type="button" class="seg-btn" data-thread-scope="app" aria-selected="false" title="Threads across this app">App</button>
+            </div>
+            <div class="seg-group" role="tablist" aria-label="Thread view" data-thread-view-group>
+              <button type="button" class="seg-btn" data-thread-view="list" aria-selected="true" title="Flat list of threads">List</button>
+              <button type="button" class="seg-btn" data-thread-view="ticket" aria-selected="false" title="Group threads by ticket with live progress">By ticket</button>
+            </div>
+          </div>
+          <div class="threads-scroll">
+            <div class="threads-empty" data-threads-empty hidden></div>
+            <div class="threads-list" data-threads-list></div>
+          </div>
+        </section>
+
+        <!-- The sea at a glance (sea-view.ts), from the hub's ChromeSeaSnapshot -->
+        <section class="sea-pane" data-sea-pane aria-label="The sea" hidden>
+          <div class="sea-scroll" data-sea-root></div>
+        </section>
+
+        <!-- Full-height Settings workspace view (zero header push) -->
+        <section class="settings-pane" data-settings-pane aria-label="Settings" hidden>
+          <div class="settings-bar">
+            <div class="settings-bar-title">
+              <span class="settings-heading">Settings</span>
+              <span class="settings-sub">devhq</span>
+            </div>
+            <button type="button" class="dk-btn ghost sm" data-settings-close>← Back</button>
+          </div>
+
+          <div class="settings-scroll" data-settings-scroll>
+            <!-- Section 1: Bridge Connection & Saved Hubs -->
+            <article class="settings-card" data-settings-section="bridge">
+              <div class="card-head">
+                <h2 class="card-title">Bridge Connection</h2>
+                <span class="dk-pill" data-settings-conn-badge data-state="disconnected">Offline</span>
+              </div>
+              <p class="dk-help">Run <code>devhq chrome token</code> on your dev server and paste the host &amp; token below.</p>
+              <div class="field-row">
+                <label class="dk-field host-field">
+                  <span class="dk-label">Host</span>
+                  <input type="text" placeholder="192.168.0.10 or 127.0.0.1" value="127.0.0.1" autocomplete="off" spellcheck="false" data-host-input />
+                </label>
+                <label class="dk-field port-field">
+                  <span class="dk-label">Port</span>
+                  <input type="number" min="1" max="65535" value="8558" data-port-input />
+                </label>
+              </div>
+              <label class="dk-field token-field">
+                <span class="dk-label">Bearer token</span>
+                <input type="password" placeholder="64-char hex token" autocomplete="off" data-token-input />
+              </label>
+              <div class="settings-actions">
+                <div class="settings-actions-left">
+                  <button type="button" class="dk-btn ghost sm" data-settings-reload title="Reload unpacked extension from disk (keeps Host, token &amp; saved hubs)">Reload</button>
+                  <button type="button" class="dk-btn ghost sm" data-hub-save-toggle>+ Save current hub</button>
+                </div>
+                <button type="button" class="dk-btn primary sm" data-settings-save>Save &amp; Connect</button>
+              </div>
+
+              <div class="hub-save-form" data-hub-save-form hidden>
+                <input
+                  type="text"
+                  class="dk-input hub-name-input"
+                  placeholder="Hub name (e.g. dev-server or dev-laptop)"
+                  autocomplete="off"
+                  spellcheck="false"
+                  data-hub-name-input
+                />
+                <button type="button" class="dk-btn primary sm" data-hub-save-confirm>Save</button>
+                <button type="button" class="dk-btn ghost sm" data-hub-save-cancel>Cancel</button>
+              </div>
+
+              <div class="sub-block" data-saved-hubs>
+                <div class="sub-head">
+                  <span class="dk-label">Saved Hubs</span>
+                  <span class="dk-count" data-hubs-count>0</span>
+                </div>
+                <p class="dk-empty" data-saved-hubs-empty>
+                  Using one active hub. Save hubs above to switch between machines in one click.
+                </p>
+                <div class="hub-list" data-saved-hubs-list></div>
+              </div>
+            </article>
+
+            <!-- Section 2: Desktop alerts (notifications.ts) -->
+            <article class="settings-card" data-settings-section="alerts">
+              <div class="card-head">
+                <h2 class="card-title">Notifications</h2>
+                <button type="button" class="dk-btn ghost sm" data-waiting-alerts-test hidden>Test alert</button>
+              </div>
+              <label class="setting-switch">
+                <input type="checkbox" role="switch" data-waiting-alerts-toggle />
+                <span class="setting-switch-track" aria-hidden="true"></span>
+                <span class="setting-switch-text">
+                  <span class="setting-switch-label">Desktop alerts when an agent waits on you</span>
+                  <span class="dk-help">One alert the moment an agent starts waiting, even with this panel closed. Click it to jump to that agent's tab. The toolbar badge counts them either way.</span>
+                </span>
+              </label>
+            </article>
+
+            <!-- Terminal color theme (term-theme.ts): options come from TERM_THEME_CHOICES -->
+            <article class="settings-card" data-settings-section="terminal">
+              <div class="card-head">
+                <h2 class="card-title">Terminal</h2>
+              </div>
+              <label class="dk-field">
+                <span class="dk-label">Color theme</span>
+                <select class="dk-input dk-select" data-term-theme-select></select>
+              </label>
+              <p class="dk-help">Recolors the live terminal at once, without reconnecting. Text size stays on − / + beside the tabs.</p>
+            </article>
+
+            <!-- Section 3: Extension Version & Updates -->
+            <article class="settings-card" data-settings-section="updates" tabindex="-1">
+              <div class="card-head">
+                <div class="card-title-group">
+                  <h2 class="card-title">Extension &amp; Updates</h2>
+                  <span class="beta-tag" data-beta-tag>Beta</span>
+                </div>
+                <button type="button" class="install-status" data-install-status data-state="offline" disabled>Offline</button>
+              </div>
+              <div class="dk-meta-row" data-install-row>
+                <span class="dk-meta-key">Installed</span>
+                <span class="dk-meta-val" data-build-meta>v0.2.0-beta</span>
+              </div>
+              <div class="dk-meta-row" data-ext-id-row hidden>
+                <span class="dk-meta-key">Extension ID</span>
+                <span class="dk-meta-val dk-muted" data-ext-id></span>
+              </div>
+              <div class="dk-meta-row">
+                <span class="dk-meta-key" id="side-panel-mode-label">Side panel</span>
+                <div class="dk-seg" role="radiogroup" aria-labelledby="side-panel-mode-label">
+                  <button type="button" class="dk-btn xs" role="radio" aria-checked="true" data-side-panel-mode="per-tab">Per-tab</button>
+                  <button type="button" class="dk-btn xs" role="radio" aria-checked="false" data-side-panel-mode="global">All tabs</button>
+                </div>
+              </div>
+              <p class="dk-help">Per-tab keeps devhq open only on tabs where you open it; All tabs shares one panel across the whole window.</p>
+              <div class="dk-meta-row" data-shot-perm-row>
+                <span class="dk-meta-key">Screenshots</span>
+                <div class="shot-perm-actions">
+                  <span class="dk-pill" data-shot-perm-badge data-state="connecting">Checking…</span>
+                  <button type="button" class="dk-btn primary xs" data-enable-screenshots hidden>Enable screenshots</button>
+                </div>
+              </div>
+              <p class="dk-help" data-shot-perm-help hidden>
+                Grant Chrome optional screenshot access so annotation captures and <code>browser_snapshot</code> keep working after reloads. Captures stay strictly limited to localhost &amp; private-LAN tabs.
+              </p>
+              <p class="dk-note" data-update-uptodate hidden>Installed extension matches the hub's latest build.</p>
+
+              <div class="update-panel" data-update-panel hidden>
+                <div class="update-panel-head">
+                  <span class="dk-label accent">Update ready</span>
+                  <span class="dk-meta-val" data-update-builds></span>
+                </div>
+                <p class="dk-help">Run one command to overwrite your extension folder in place, then click <strong>Reload extension</strong> (Host, token &amp; saved hubs stay saved):</p>
+                <div class="cmd-row">
+                  <label class="cmd-os" for="ext-install-dir">Folder</label>
+                  <input type="text" id="ext-install-dir" class="dk-input cmd-dir-input" data-ext-dir-input autocomplete="off" spellcheck="false" />
+                </div>
+                <div class="cmd-row">
+                  <span class="cmd-os">macOS / Linux</span>
+                  <code class="cmd-code" data-cmd-mac></code>
+                  <button type="button" class="dk-btn ghost sm" data-copy-mac>Copy</button>
+                </div>
+                <div class="cmd-row">
+                  <span class="cmd-os">Windows (PS)</span>
+                  <code class="cmd-code" data-cmd-win></code>
+                  <button type="button" class="dk-btn ghost sm" data-copy-win>Copy</button>
+                </div>
+                <div class="settings-actions">
+                  <a class="dk-link" data-download-zip target="_blank" rel="noopener">Download .zip</a>
+                  <button type="button" class="dk-btn primary sm" data-reload-ext>Reload extension</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Section 4: Terminal Backend (100% capability-driven from server) -->
+            <article class="settings-card" data-settings-section="backend">
+              <div class="card-head">
+                <h2 class="card-title">Terminal Backend</h2>
+                <button type="button" class="dk-btn ghost sm" data-backend-refresh hidden>Refresh</button>
+              </div>
+              <p class="dk-empty" data-backend-empty>
+                Connect to a devhq hub to inspect its terminal backend and advertised capabilities.
+              </p>
+
+              <div class="backend-body" data-backend-body hidden>
+                <div class="backend-ident">
+                  <span class="backend-label" data-backend-label></span>
+                  <span class="backend-version" data-backend-version hidden></span>
+                  <span class="backend-id" data-backend-id></span>
+                </div>
+
+                <div class="sub-block">
+                  <div class="sub-head">
+                    <span class="dk-label">Capabilities</span>
+                  </div>
+                  <div class="cap-grid" data-backend-caps></div>
+                </div>
+
+                <div class="sub-block" data-backend-daemon hidden>
+                  <div class="sub-head">
+                    <span class="dk-label">Daemon</span>
+                    <span class="daemon-pill" data-daemon-pill data-running="false">
+                      <span class="daemon-dot" aria-hidden="true"></span>
+                      <span data-daemon-status-text>Unknown</span>
+                    </span>
+                  </div>
+                  <div class="dk-meta-row" data-daemon-host-row hidden>
+                    <span class="dk-meta-key">Home host</span>
+                    <span class="dk-meta-val" data-daemon-host></span>
+                  </div>
+                  <div class="dk-meta-row" data-daemon-detail-row hidden>
+                    <span class="dk-meta-key">Detail</span>
+                    <span class="dk-meta-val dk-muted" data-daemon-detail></span>
+                  </div>
+                  <div class="daemon-actions" data-daemon-actions>
+                    <button type="button" class="dk-btn ghost sm" data-daemon-action-btn>Restart Daemon</button>
+                  </div>
+                  <p class="dk-feedback" data-daemon-feedback hidden></p>
+                </div>
+
+                <div class="sub-block" data-backend-machines hidden>
+                  <div class="sub-head">
+                    <div class="sub-head-left">
+                      <span class="dk-label">Machines / Hosts</span>
+                      <span class="dk-count" data-machines-count>0</span>
+                    </div>
+                    <button type="button" class="dk-btn ghost sm" data-machine-add-toggle hidden>+ Add host</button>
+                  </div>
+
+                  <div class="machine-add-form" data-machine-add-form hidden>
+                    <input
+                      type="text"
+                      class="dk-input"
+                      placeholder="SSH target (e.g. user@192.168.0.10 or vps)"
+                      autocomplete="off"
+                      spellcheck="false"
+                      data-machine-target-input
+                    />
+                    <input
+                      type="text"
+                      class="dk-input"
+                      placeholder="Display name (optional)"
+                      autocomplete="off"
+                      spellcheck="false"
+                      data-machine-name-input
+                    />
+                    <div class="machine-add-actions">
+                      <button type="button" class="dk-btn primary sm" data-machine-add-submit>Add</button>
+                      <button type="button" class="dk-btn ghost sm" data-machine-add-interactive title="Run hc machine add in a live terminal for password, 2FA, or host-key prompts">Add via Terminal</button>
+                      <button type="button" class="dk-btn ghost sm" data-machine-add-cancel>Cancel</button>
+                    </div>
+                    <div class="machine-auth-prompt" data-machine-add-auth-box hidden>
+                      <p class="machine-auth-msg" data-machine-add-auth-msg></p>
+                      <button type="button" class="dk-btn accent sm" data-machine-add-open-term>Open Terminal to Authenticate</button>
+                    </div>
+                  </div>
+
+                  <p class="dk-feedback" data-machines-feedback hidden></p>
+                  <p class="dk-empty" data-machines-empty hidden>No remote machines configured on this hub.</p>
+                  <div class="machine-list" data-machines-list></div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Section 5: Developer tools (panel-annotator.ts) -->
+            <article class="settings-card" data-settings-section="developer">
+              <div class="card-head">
+                <h2 class="card-title">Developer</h2>
+                <span class="beta-tag">Dev</span>
+              </div>
+              <label class="setting-switch">
+                <input type="checkbox" role="switch" data-panel-annotate-toggle />
+                <span class="setting-switch-track" aria-hidden="true"></span>
+                <span class="setting-switch-text">
+                  <span class="setting-switch-label">Annotate panel (dev)</span>
+                  <span class="dk-help">Outline any part of this panel and send a note to an agent as a tracked thread. Turn off once the panel is polished.</span>
+                </span>
+              </label>
+              <div class="settings-actions" data-panel-annotate-actions hidden>
+                <span class="dk-note">Or use <strong>Inspect</strong> in the tab bar from any view.</span>
+                <button type="button" class="dk-btn primary sm" data-panel-annotate-start>Start annotating panel</button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <div class="toast" data-toast hidden role="status"></div>
+    </div>
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>

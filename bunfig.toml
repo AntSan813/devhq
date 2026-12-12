@@ -1,0 +1,7 @@
+[test]
+# Isolates the suite from the developer's environment: tests/home.ts gives the
+# run a home of its own before any module loads; tests/setup.ts the stand-ins;
+# tests/stall-guard.ts ends a run whose test runner has stopped moving.
+preload = ["./tests/home.ts", "./tests/setup.ts", "./tests/stall-guard.ts"]
+# Multi-subprocess git/CLI integration tests can exceed Bun's 5s default under CI load.
+timeout = 20000

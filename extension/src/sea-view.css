@@ -1,0 +1,217 @@
+/* The Sea tab (sea-view.ts) and the machine icons the whole panel shares: the Deck's sea primitives
+   (src/web/assets/devhq.css) in a 360–460px column. Counts sit on one centre line: line-height 1,
+   tabular figures, so mono digits never ride the sans baseline. */
+:root {
+  --fog: #5c6c76;
+  --teal-ink: #115e59;
+  --teal-bg: #ccfbf1;
+  --teal-soft: #ebf7f5;
+  --cobalt: #2350b8;
+  --amber: #b26a00;
+  --crimson: #b42335;
+}
+
+.tnum { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── The SEA tab's badge: sailing in teal, magenta while something waits on him ── */
+.ws-count[data-tone="sailing"] { background: var(--teal); border-color: var(--ink); color: var(--surface); }
+.ws-count[data-tone="attn"] { background: var(--attention); border-color: var(--ink); color: var(--surface); }
+
+/* ── Machine icons (core/machine-icon.ts), shared by the Sea tab and the session picker ── */
+.mico { position: relative; flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--hair); background: var(--bg); color: var(--ink-3); cursor: help; }
+.mico svg { display: block; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.mico.is-home { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-ink); }
+.mico:focus-visible { outline: 2px solid var(--attention); outline-offset: 1px; }
+.mico::after { content: attr(data-tip); position: absolute; z-index: 40; right: -4px; bottom: calc(100% + 6px); padding: 3px 7px; background: var(--ink); color: var(--surface); box-shadow: 2px 2px 0 var(--hair); font: 500 11px/1.3 var(--font-ui); white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(3px); transition: opacity .12s ease, transform .12s ease, visibility .12s; }
+.mico:hover::after, .mico:focus-visible::after { opacity: 1; visibility: visible; transform: none; }
+/* In the picker the list scrolls and clips above and below, so the name sits beside the icon, inside its row. */
+.session-opt-sub .mico, .session-trigger .mico { width: 15px; height: 15px; border-color: transparent; background: none; }
+.session-opt-sub .mico.is-home, .session-trigger .mico.is-home { color: var(--teal-ink); }
+.session-opt-sub .mico svg, .session-trigger .mico svg { width: 12px; height: 12px; }
+.session-opt-sub .mico::after, .session-trigger .mico::after { left: calc(100% + 5px); right: auto; top: 50%; bottom: auto; transform: translate(-3px, -50%); }
+.session-opt-sub .mico:hover::after, .session-trigger .mico:hover::after { transform: translate(0, -50%); }
+.session-trigger .mico::after { left: auto; right: calc(100% + 5px); }
+.host-badge:has(.mico) { padding: 0; border: 0; background: none; overflow: visible; }
+
+/* ── The pane ─────────────────────────────────────────────────────────── */
+.sea-pane { --ok: #0f766e; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+.sea-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 10px; padding: 8px 8px 14px; scrollbar-width: thin; scrollbar-color: rgba(47, 69, 80, 0.30) transparent; }
+.sea-scroll .defs { position: absolute; }
+.sv-empty, .sv-stale { margin: 0; padding: 10px; border: 1px dashed var(--hair); background: var(--surface); color: var(--ink-2); font-size: 12px; text-align: center; }
+.sv-stale { padding: 5px 8px; border-style: solid; background: var(--mine); color: var(--ink); font-size: 11px; }
+
+/* Summary strip: four cells, label left, count right, all on one centre line. */
+.sv-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1.5px solid var(--ink); background: var(--surface); box-shadow: 2px 2px 0 var(--hair); }
+.sv-stat { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 5px; row-gap: 4px; padding: 6px 7px; min-width: 0; }
+.sv-stat + .sv-stat { border-left: 1px solid var(--hair); }
+.sv-stat .sdot { grid-row: 1; }
+.sv-stat-l { grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 9.5px/1 var(--font-ui); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); }
+.sv-stat-n { grid-column: 1 / -1; font: 700 17px/1 var(--font-typed); color: var(--ink); }
+.sv-stat.is-waiting .sv-stat-n { color: var(--attention); }
+.sv-stat.is-sailing .sv-stat-n { color: var(--teal-ink); }
+.sv-stat.is-shipped .sv-stat-n { color: var(--teal); }
+
+/* Tier headings. */
+.sv-tier { display: grid; gap: 6px; min-width: 0; }
+.sv-tier-h { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1; }
+.sv-tier-h h3 { margin: 0; font: 700 10.5px/1 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.sv-tier-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 1; color: var(--ink-3); }
+details.sv-tier > summary { list-style: none; cursor: pointer; padding: 2px 0; }
+details.sv-tier > summary::-webkit-details-marker { display: none; }
+.sv-caret { margin-left: auto; font-size: 10px; color: var(--ink-2); transition: transform .12s ease; }
+details.sv-tier:not([open]) .sv-caret { transform: rotate(-90deg); }
+.harbor-ico { flex: none; color: var(--ink-3); }
+
+/* Shared nautical primitives (devhq.css). */
+.sea-pane .sdot { position: relative; flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.sea-pane .sdot.sailing { background: var(--teal); }
+.sea-pane .sdot.attn { background: var(--attention); }
+.sea-pane .sdot.done { background: var(--ok); box-shadow: inset 0 0 0 1.5px var(--surface); border: 1px solid var(--ok); }
+.sea-pane .sdot.anchored { background: var(--ink-3); }
+.sea-pane .sdot.none { background: var(--surface); border: 1.5px solid var(--ink-2); }
+.sea-beacon { position: relative; flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+.sea-beacon.is-attn { background: var(--attention); }
+.pill-orch { flex: none; padding: 0 4px; border: 1px solid var(--ink); background: var(--mine); color: var(--ink); font: 700 8.5px/1.5 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.pchip { flex: none; max-width: 110px; overflow: hidden; text-overflow: ellipsis; padding: 0 5px; border: 1px solid var(--hair); background: var(--band); color: var(--ink); font: 600 10px/16px var(--font-ui); white-space: nowrap; }
+.sea-pane .bdg { position: absolute; display: grid; place-items: center; border-radius: 10px; background: var(--attention); color: #fff; font: 700 9px/1 var(--font-ui); box-shadow: 0 0 0 2px var(--surface); }
+.sea-pane .bdg.ink { background: var(--ink); }
+
+/* The project picker: one change maps the chat. */
+.pmap { display: inline-flex; align-items: center; min-width: 0; margin: 0; }
+.pmap-sel { appearance: none; box-sizing: border-box; max-width: 118px; min-width: 0; height: 18px; padding: 0 16px 0 5px; border: 1px solid var(--hair); background: var(--band) var(--select-arrow) no-repeat right 4px center / 8px 5px; color: var(--ink); font: 600 10px/1 var(--font-ui); text-overflow: ellipsis; cursor: pointer; }
+.pmap.is-none .pmap-sel { border-style: dashed; background-color: var(--surface); color: var(--ink-2); font-weight: 500; }
+.pmap-sel:hover { border-color: var(--ink); }
+.pmap-sel:focus-visible { outline: 2px solid var(--attention); outline-offset: 1px; }
+.pmap.busy { opacity: .55; }
+
+/* The boats (web/marks.ts): under sail they bob, gently, unless motion is reduced. */
+.sea-boat { position: relative; flex: none; display: block; color: var(--ink); --jib: var(--hair); --sail: var(--surface); }
+.sea-boat .art { position: relative; display: block; width: 100%; height: 100%; }
+.sea-boat svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sea-boat .h { position: absolute; left: 0; right: 0; text-align: center; color: var(--surface); font-family: var(--font-ui); font-weight: 700; }
+.sea-boat .bdg { right: -7px; top: -4px; min-width: 14px; height: 14px; padding: 0 2px; }
+.sea-boat.is-live { width: 30px; height: 33px; }
+.sea-boat.is-live .h { top: 22px; font-size: 6.3px; line-height: 7.5px; }
+.sea-boat.is-harbor { width: 20px; height: 22px; }
+.sea-boat.is-harbor .h { top: 14.8px; font-size: 4.7px; line-height: 5px; }
+.sea-boat.is-harbor .bdg { right: -6px; top: -3px; min-width: 11px; height: 11px; font-size: 7.5px; }
+.sea-boat.fog { color: var(--fog); --jib: var(--fog); }
+.sea-boat.far { color: var(--ink-2); --jib: var(--surface); --sail: var(--surface); --hull: none; --edge: var(--ink-2); --dash: 3 2; }
+.sea-boat.far .h { color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .sea-boat.sail .art { animation: sv-bob 3.4s ease-in-out infinite; transform-origin: 50% 80%; }
+  .sea-boat.sail::after { content: ""; position: absolute; right: 58%; bottom: 2px; width: 12px; height: 2px; border-radius: 2px; background: var(--hair); opacity: .6; animation: sv-wake 3.4s ease-in-out infinite; }
+  .rboat.sail svg { animation: sv-bob 3.4s ease-in-out infinite; transform-origin: 50% 80%; }
+  .sea-pane .sdot.sailing:not(.static)::after, .sea-beacon.is-sailing::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid var(--teal); opacity: 0; pointer-events: none; animation: sv-pulse 2.2s ease-out infinite; }
+}
+@keyframes sv-bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-1.5px) rotate(1.5deg); } }
+@keyframes sv-wake { 0%, 100% { transform: scaleX(.55); opacity: .25; } 50% { transform: scaleX(1); opacity: .65; } }
+@keyframes sv-pulse { 0% { transform: scale(.75); opacity: .85; } 75%, 100% { transform: scale(1.85); opacity: 0; } }
+
+/* Attach: the one-click jump into a chat's Terminal; Attached marks the chat bound to this tab. */
+.sv-attach, .sv-attached { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; font: 700 9.5px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.sv-attach { border: 1px solid var(--ink); background: var(--surface); color: var(--ink); }
+.sv-attach:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
+.sv-attach:disabled { opacity: .4; cursor: not-allowed; }
+.sv-attached { border: 1px solid var(--teal); background: var(--teal-bg); color: var(--teal-ink); }
+.sv-chips { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; }
+
+/* Tab pills: jump to a chat's or project's open Chrome tab (or its Deck page); Group tabs gathers them into Chrome tab groups. */
+.sv-tabpill, .sv-group { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border: 1px solid var(--teal); background: var(--teal-bg); color: var(--teal-ink); font: 700 10px/1 var(--font-typed); white-space: nowrap; cursor: pointer; }
+.sv-tabpill:hover, .sv-group:hover { background: var(--teal); color: var(--surface); }
+.sv-tabpill.is-deck { border-color: var(--ink-3); background: var(--surface); color: var(--ink-2); }
+.sv-tabpill.is-deck:hover { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+.sv-tabpill:focus-visible, .sv-group:focus-visible { outline: 2px solid var(--attention); outline-offset: 1px; }
+.sv-group { margin-left: auto; font: 700 9.5px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
+
+/* Live now. */
+.sv-live-list { display: grid; gap: 6px; }
+.sv-live { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; min-width: 0; padding: 6px 8px 6px 7px; background: var(--surface); border: 1.5px solid var(--ink); border-left: 4px solid var(--teal); box-shadow: 2px 2px 0 var(--hair); }
+.sv-live[data-state="blocked"], .sv-live[data-state="error"], .sv-live[data-state="lost"] { border-left-color: var(--attention); }
+.sv-live[data-state="quiet"] { border-left-color: var(--hair); }
+.sv-live[data-state="finished"] { border-left-color: var(--ink); }
+.sv-live.is-attached, .sv-harbor-row.is-attached { outline: 2px solid var(--teal); outline-offset: 1px; }
+.sv-live-body { display: grid; gap: 3px; min-width: 0; }
+.sv-live-top, .sv-live-foot { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.sv-live-title, .sv-hb-title { all: unset; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; color: var(--ink); }
+.sv-live-title { font: 700 12.5px/1.25 var(--font-ui); }
+.sv-live-title:hover:not(:disabled), .sv-hb-title:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 2px; }
+.sv-live-title:disabled, .sv-hb-title:disabled { cursor: default; }
+.sv-live-title:focus-visible, .sv-hb-title:focus-visible { outline: 2px solid var(--attention); outline-offset: 1px; }
+.sv-live-ctx { min-width: 0; font-size: 11.5px; line-height: 1.3; color: var(--ink-2); }
+.sv-live-ctx-main { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctx-ticket { all: unset; cursor: pointer; color: var(--ink); font-weight: 600; }
+.ctx-ticket.typed { font-family: var(--font-typed); font-size: 11px; }
+.ctx-ticket:hover { text-decoration: underline; }
+.live-state { flex: none; font-size: 11px; line-height: 1; color: var(--teal-ink); white-space: nowrap; }
+.live-state.attn { color: var(--attention); }
+
+/* Project cards: one column, compact. */
+.proj-grid { display: grid; gap: 8px; }
+.proj-card { display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1.5px solid var(--ink); box-shadow: 2px 2px 0 var(--hair); }
+.proj-card.has-live { border-top: 3px solid var(--teal); }
+.proj-card.has-attn { border-top: 3px solid var(--attention); }
+.proj-h { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 8px; background: var(--band); border-bottom: 1px solid var(--ink); }
+.proj-name { all: unset; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font: 700 13px/1.2 var(--font-ui); color: var(--ink); }
+.proj-name:hover { text-decoration: underline; text-underline-offset: 2px; }
+.proj-badges { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; flex: none; }
+.badge-shipped, .badge-threads { display: inline-flex; align-items: center; height: 17px; padding: 0 6px; font: 700 10px/1 var(--font-typed); white-space: nowrap; }
+.badge-shipped { border: 1px solid var(--teal); background: var(--teal-bg); color: var(--teal-ink); cursor: pointer; }
+.badge-shipped:hover { background: var(--teal); color: var(--surface); }
+.badge-threads { border: 1px solid #2563eb; background: #dbeafe; color: #1e3a8a; font-family: var(--font-ui); }
+.badge-threads.has-ready { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-ink); }
+
+/* The nautical route bar: stops on one sea track, dotted water ahead, solid where the voyage has reached. */
+.route-bar { padding: 2px 4px 5px; border-bottom: 1px solid var(--hair); background: linear-gradient(180deg, var(--surface), rgb(231 241 244 / .55)); }
+.route-line { display: grid; grid-template-columns: repeat(var(--stops), minmax(0, 1fr)); margin: 0; padding: 16px 0 0; list-style: none; }
+.rstop { position: relative; display: flex; justify-content: center; min-width: 0; --stop: var(--ink-3); }
+.rstop + .rstop::before { content: ""; position: absolute; top: 4px; right: 50%; width: 100%; border-top: 2px dotted var(--hair); }
+.rstop.is-passed + .rstop.is-passed::before { border-top-style: solid; border-top-color: var(--ink-3); }
+.rnode { all: unset; position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; max-width: 100%; padding: 0 1px 1px; color: var(--ink); cursor: pointer; }
+.rmark { position: relative; z-index: 1; box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--stop); }
+.rstop:not(.is-zero) .rmark { background: var(--stop); }
+.rlab { display: grid; justify-items: center; gap: 3px; max-width: 100%; min-width: 0; line-height: 1; white-space: nowrap; }
+.rl { max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 500 9.5px/1 var(--font-ui); }
+.rn { font: 700 11.5px/1 var(--font-typed); font-variant-numeric: tabular-nums; }
+.rstop.is-zero .rlab { color: var(--ink-2); opacity: .72; }
+.rstop.is-zero .rmark { border-color: var(--hair); }
+.rstop.st-ready { --stop: var(--teal); }
+.rstop.st-blocked { --stop: var(--crimson); }
+.rstop.st-in_progress { --stop: var(--cobalt); }
+.rstop.st-in_review { --stop: var(--amber); }
+.rstop.st-done { --stop: var(--teal-ink); }
+.rstop:not(.is-zero).st-blocked .rmark { border-radius: 1px; transform: rotate(45deg) scale(.85); }
+.rstop:not(.is-zero) .rn { color: var(--stop); }
+.rstop.st-todo:not(.is-zero) .rn { color: var(--ink); }
+.rnode:hover .rl { text-decoration: underline; text-underline-offset: 2px; }
+.rnode:hover .rmark { box-shadow: 0 0 0 3px rgb(111 151 171 / .35); }
+.rnode:focus-visible { outline: 2px solid var(--attention); outline-offset: 1px; }
+.rboat { position: absolute; z-index: 2; left: 50%; top: -16px; width: 13px; height: 15px; margin-left: -6.5px; color: var(--ink); --jib: var(--hair); --sail: var(--surface); }
+.rboat svg { display: block; width: 100%; height: 100%; }
+.rboat.attn { color: var(--attention); --jib: var(--attention); }
+.rboat-n { position: absolute; left: 11px; top: -3px; min-width: 10px; height: 10px; padding: 0 2px; border-radius: 5px; background: var(--ink); color: var(--surface); font: 700 7.5px/10px var(--font-ui); text-align: center; }
+
+/* Option 1 active tickets: a status dot and the title, slug and status on hover. */
+.proj-tickets { padding: 4px 8px 5px; min-width: 0; }
+.ptix-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.ptix { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 0; font-size: 11.5px; line-height: 1.3; }
+.tdot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
+.tdot.st-in_progress { background: var(--cobalt); }
+.tdot.st-in_review { background: var(--amber); }
+.tdot.st-blocked { background: var(--crimson); }
+.ptix-link { all: unset; flex: 1 1 auto; min-width: 0; cursor: pointer; color: var(--ink); }
+.ptix-link:hover .ptix-title { text-decoration: underline; text-underline-offset: 2px; }
+.ptix-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.ptix-buoy { flex: none; padding: 0 5px; border: 1px solid var(--attention); color: var(--attention); font: 700 9.5px/1.5 var(--font-ui); white-space: nowrap; }
+.ptix-more { all: unset; cursor: pointer; display: inline-block; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--ink-3); }
+.ptix-more:hover { text-decoration: underline; }
+.ptix-empty { margin: 0; font-size: 11.5px; color: var(--ink-2); }
+
+/* Harbor: anchored chats, one compact row each. */
+.sv-harbor-list { display: grid; gap: 4px; }
+.sv-harbor-row { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 7px; background: var(--surface); border: 1px solid var(--hair); }
+.sv-harbor-row.is-far { border-style: dashed; }
+.sv-hb-title { font: 600 12px/1.25 var(--font-ui); }
+.sv-hb-age { flex: none; font: 400 10.5px/1 var(--font-typed); color: var(--ink-2); }
+.sv-harbor-row .sv-chips { margin-left: 0; }

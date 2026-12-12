@@ -1,0 +1,19 @@
+project:
+  name: devhq
+  workspaces_dir: ~/workspaces/devhq
+  base_branch: main
+  max_workspaces: 5
+
+services:
+  ui:
+    path: .
+    # Base port — useful when this is the only workspace running. Per-workspace
+    # workspaces auto-allocate from 30000..30999 because addressable=true, so
+    # you can run multiple devhq UIs in parallel and Caddy will route each at
+    # ui.<workspace-slug>.dev.localhost.
+    port: 8558
+    addressable: true
+    pre_start: bun install
+    # `devhq ui` reads the bind port from --port. {{port}} is substituted with
+    # the per-workspace allocation at start-time.
+    start: bun run src/index.ts ui --host 0.0.0.0 --port {{port}}

@@ -1,0 +1,25 @@
+# The devhq service as a systemd user unit. `devhq serve install` (or
+# `devhq watch install`) writes it from templates/systemd/devhq.service in
+# devhq's repo; run that again to update this file, and `devhq serve uninstall`
+# to remove it. The install/uninstall/status subcommands never run systemctl
+# themselves (`install.sh` and `devhq upgrade` manage it only when owned).
+#
+# It runs `devhq serve`: the pages, live, on 127.0.0.1:8558, and the watcher,
+# which records what happens to the runs devhq tracks while you're away.
+# Nothing you type needs it running.
+
+[Unit]
+Description=devhq serve: the Deck, live, and what happens to agent runs while you're away
+
+[Service]
+Type=simple
+ExecStart="{{devhq}}" serve
+# A clean stop (SIGTERM) exits 0 and stays stopped; a crash comes back.
+Restart=on-failure
+RestartSec=10
+# Under systemd the PATH is the manager's, without bun's or hc's folders.
+Environment="PATH={{path}}"
+Environment="DEVHQ_HOME={{home}}"
+
+[Install]
+WantedBy=default.target

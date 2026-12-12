@@ -1,0 +1,34 @@
+{
+  "reviews": [
+    {
+      "id": "PRR_kwDODKw3uc8AAAABaHuWBg",
+      "author": {
+        "login": "copilot-pull-request-reviewer"
+      },
+      "authorAssociation": "CONTRIBUTOR",
+      "body": "<!-- ccr-overview-v2 -->\n\n### 🟢 Approval recommended\n\nNo active review issues are reported for the logout …",
+      "submittedAt": "2026-11-24T21:44:06Z",
+      "includesCreatedEdit": false,
+      "reactionGroups": [],
+      "state": "COMMENTED",
+      "commit": {
+        "oid": "a18329c936e4d7adb59d1c91720107d94f062c3e"
+      }
+    },
+    {
+      "id": "PRR_kwDODKw3uc8AAAABaH3wYw",
+      "author": {
+        "login": "a-maintainer"
+      },
+      "authorAssociation": "MEMBER",
+      "body": "",
+      "submittedAt": "2026-11-24T21:57:02Z",
+      "includesCreatedEdit": false,
+      "reactionGroups": [],
+      "state": "APPROVED",
+      "commit": {
+        "oid": "a18329c936e4d7adb59d1c91720107d94f062c3e"
+      }
+    }
+  ]
+}

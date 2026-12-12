@@ -1,0 +1,4 @@
+#!/usr/bin/env bun
+// Stand-in codex for the tests; see ../codex.ts.
+import { main } from "../codex.ts";
+main(process.argv.slice(2));

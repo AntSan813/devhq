@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "devhq",
+  "version": "0.2.0",
+  "version_name": "0.2.0-beta",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA/eZf9r847xtWFABCMUTfxKSVaurYeRD/zki+ovWnhBDcNCgtkDAZAu9xOEnPu8RJqN7HHKE/u2nkeSIziQObSA6qqzLsf2G5C+wAMa8/Pri2ohbBLD0VQqCjziA3yD2V6wq+R6X9tEq4hQLfLi6f/4mI4pKKUzmW6rKHBuuIggh71EguyKLnfKKmmm+tulhkgxmJpwDhPxgzinBvCo+/dDMKg2aLlfPLayIlq3jBl3R9J6DsCzJ6H9elX7EGs+lZYYgBmF7TZHT+Nok/4SWuAy1e4iCMMZo76SEEmqHxPrCAFYad1CPnoZKqV7+OoLgA0tapfNlKXW4Lsz234Gw2KwIDAQAB",
+  "description": "devhq in Chrome: live agent terminals, the sea at a glance, and annotations from localhost or LAN pages to your agents.",
+  "permissions": [
+    "activeTab",
+    "tabs",
+    "sidePanel",
+    "storage",
+    "scripting",
+    "debugger",
+    "alarms",
+    "notifications",
+    "tabGroups",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "http://[::1]/*",
+    "https://localhost/*",
+    "http://*.localhost/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*",
+    "<all_urls>"
+  ],
+  "action": {
+    "default_title": "Open devhq",
+    "default_icon": {
+      "16": "icons/icon.png",
+      "48": "icons/icon.png",
+      "128": "icons/icon.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon.png",
+    "48": "icons/icon.png",
+    "128": "icons/icon.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "commands": {
+    "toggle-picker": {
+      "suggested_key": {
+        "default": "Alt+Shift+P",
+        "mac": "Alt+Shift+P"
+      },
+      "description": "Toggle element picker mode on the current localhost or private-LAN tab"
+    },
+    "toggle-panel": {
+      "suggested_key": {
+        "default": "Alt+Shift+D",
+        "mac": "Alt+Shift+D"
+      },
+      "description": "Open or close devhq on the current tab"
+    }
+  }
+}

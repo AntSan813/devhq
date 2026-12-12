@@ -1,0 +1,4 @@
+#!/usr/bin/env bun
+// Stand-in pi for the tests; see ../agent.ts.
+import { main } from "../agent.ts";
+main("pi", process.argv.slice(2));

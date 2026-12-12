@@ -1,0 +1,4 @@
+#!/usr/bin/env bun
+// Stand-in tmux for the tests; see ../tmux.ts.
+import { main } from "../tmux.ts";
+main(process.argv.slice(2));

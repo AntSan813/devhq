@@ -32,16 +32,16 @@ Instead of mocking internal functions with brittle spies, integration tests run 
 - `tests/standins/gh.ts` — Fake GitHub CLI (`gh`) and local HTTP (HyperText Transfer Protocol) attachment upload server.
 - `tests/standins/` — Stand-ins for `claude`, `codex`, `pi`, `agy`, `tmux`, and `trufflehog` that record exact invoked arguments and environment variables.
 
-## Seeding a Live Demo Control Room
+## Seeding a Live Demo Deck
 
-To inspect the web Control Room visually in a real browser against realistic synthetic data (projects `roastery-web`, `ledger-api`, `docs-kit`, org `acme`, synthetic git worktrees, Tasks, and fuel gauges) without touching your personal `~/.devhq`:
+To inspect the web Deck visually in a real browser against realistic synthetic data (projects `roastery-web`, `ledger-api`, `docs-kit`, org `acme`, synthetic git worktrees, Tasks, and fuel gauges) without touching your personal `~/.devhq`:
 
 ```bash
 SCRATCH=$(mktemp -d)
 HOME="$SCRATCH" DEVHQ_HOME="$SCRATCH" DEVHQ_STANDIN_DIR="$SCRATCH/standins" \
   bun scripts/seed-deck.ts busy
 
-# Start the Control Room against that scratch home on a separate port
+# Start the Deck against that scratch home on a separate port
 HOME="$SCRATCH" DEVHQ_HOME="$SCRATCH" DEVHQ_STANDIN_DIR="$SCRATCH/standins" \
   bun run src/index.ts ui --port 18558
 ```

@@ -1,6 +1,6 @@
 # CLI & MCP Reference
 
-Every action in the web Control Room has a matching Command Line Interface (CLI) command, and core ticket, task, service, and browser operations are also exposed over stdio via the Model Context Protocol (MCP) server (`devhq mcp`). Most verbs accept `--json` for structured output.
+Every action in the web Deck has a matching Command Line Interface (CLI) command, and core ticket, task, service, and browser operations are also exposed over stdio via the Model Context Protocol (MCP) server (`devhq mcp`). Most verbs accept `--json` for structured output.
 
 ## Daily Loop & Agents
 
@@ -70,12 +70,12 @@ Every action in the web Control Room has a matching Command Line Interface (CLI)
 | `devhq svc logs <svc> [-f]` | Tail service logs (`--since 10m`) |
 | `devhq svc env` / `svc urls` / `svc open <svc>` | Regenerate `.env`, print Caddy URLs, or open a service in the browser |
 
-## Control Room, Chrome, GitHub & System
+## Web Deck, Chrome, GitHub & System
 
 | Command | Description |
 | --- | --- |
 | `devhq init` | Auto-detect services and scaffold `devhq.yaml` + `CLAUDE.md` |
-| `devhq serve [--port <n>] [--host <h>]` | Run the Control Room, SSE live updates, Chrome bridge, and watcher (`127.0.0.1:8558`) |
+| `devhq serve [--port <n>] [--host <h>]` | Run the web Deck, SSE live updates, Chrome bridge, and watcher (`127.0.0.1:8558`) |
 | `devhq serve install\|status\|uninstall` | Manage the Linux `systemd --user` unit for `devhq serve` |
 | `devhq ui [--port <n>] [--host <h>]` | Run the web UI without the background watcher |
 | `devhq daemon start\|stop\|status\|reload` | Manage the Caddy reverse proxy for `*.dev.localhost` and previews |

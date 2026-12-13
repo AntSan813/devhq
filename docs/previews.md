@@ -87,9 +87,9 @@ services:
 
 When LAN previews are enabled, `devhq` rewrites loopback origins inside `browser_env` keys to the API's preview origin so a phone or laptop browser calls the preview API instead of its own `127.0.0.1`. Server-to-server variables stay untouched.
 
-## 3. Accessing the Control Room from Another LAN Device
+## 3. Accessing the Web Deck from Another LAN Device
 
-By default, `devhq serve` binds `127.0.0.1:8558`. To open the Control Room from a laptop or phone on your trusted home network or Virtual Private Network (VPN):
+By default, `devhq serve` binds `127.0.0.1:8558`. To open the Deck from a laptop or phone on your trusted home network or Virtual Private Network (VPN):
 
 1. Set `serve_host: "0.0.0.0"` in `~/.devhq/config.yaml` and restart `devhq serve`.
 2. (Recommended on shared LANs) Enable `require_pairing: true` in `~/.devhq/config.yaml`, restart `devhq serve`, and pair each device via QR code:

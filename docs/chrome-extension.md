@@ -6,9 +6,9 @@ The `devhq` Canvas extension (`extension/`) is a Manifest Version 3 (MV3) Chrome
 
 ## Installing the Extension
 
-### Option A: One-Click Package from the Control Room (Recommended)
+### Option A: One-Click Package from the Web Deck (Recommended)
 
-1. Start the Control Room: `devhq serve`
+1. Start the Deck: `devhq serve`
 2. Open `http://127.0.0.1:8558/settings/chrome`
 3. Click **Download Extension ZIP**, unzip it into a stable folder (for example `~/devhq-extension`), and copy the displayed **Host** and **Token**
 4. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select that folder

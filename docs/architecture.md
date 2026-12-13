@@ -1,6 +1,6 @@
 # Architecture
 
-`devhq` is a local-first cockpit for solo developers running parallel coding agents. Every durable record lives in one SQLite database (`~/.devhq/devhq.db`), the web Control Room renders server-side HTML (HyperText Markup Language) with Server-Sent Events (SSE) live patching and zero frontend frameworks, and each coding agent runs in an isolated git worktree with dedicated ports and browser integration.
+`devhq` is a local-first workspace manager and web Deck for solo developers running parallel coding agents. Every durable record lives in one SQLite database (`~/.devhq/devhq.db`), the web Deck renders server-side HTML (HyperText Markup Language) with Server-Sent Events (SSE) live patching and zero frontend frameworks, and each coding agent runs in an isolated git worktree with dedicated ports and Chrome Canvas integration.
 
 ![devhq system architecture](assets/architecture.svg)
 
@@ -43,14 +43,14 @@ devhq db migrate    # back up, then apply pending migrations
   - **Codex:** Passes per-session `-c key=<TOML>` overrides (`mcp_servers.devhq`, workspace trust, `hooks.SessionStart`).
   - **Antigravity (`agy`) & `pi`:** Launches interactively with parent-session environment variables scrubbed (`PARENT_SESSION_VARS`) so nested agent runs stay isolated.
 - **Terminal backends (`src/core/agents/terminal-hc.ts`, `terminal-tmux.ts`):**
-  - **Herdr Core (`hc`)** is preferred when installed on `PATH`, unlocking live blocked-prompt detection, multi-machine SSH (Secure Shell) agents, and interactive WebSocket `xterm.js` streaming in the Control Room and Chrome Side Panel.
+  - **Herdr Core (`hc`)** is preferred when installed on `PATH`, unlocking live blocked-prompt detection, multi-machine SSH (Secure Shell) agents, and interactive WebSocket `xterm.js` streaming in the web Deck and Chrome Side Panel.
   - **`tmux` fallback** activates automatically on the local machine whenever `hc` is absent, creating managed `devhq-<session>` tmux sessions with `remain-on-exit`, full process-tree teardown on `devhq stop`, and `tmux attach-session` output.
 
-## 5. Server-Rendered Control Room (`devhq serve`)
+## 5. Server-Rendered Web Deck (`devhq serve`)
 
 `devhq serve` binds `127.0.0.1:8558` by default and combines four components in one Bun process:
 
-1. **Web UI (`src/web/`):** Deck (`/`), Chart (`/chart`), Ticket Control Room (`/t/:slug`), Peek (`/run/:target`), Fleet (`/fleet`), Command Palette (`/palette`), and Settings (`/settings/*`). Zero client-side framework; only 5 runtime npm dependencies across the entire repository.
+1. **Web UI (`src/web/`):** Deck (`/`), Chart (`/chart`), Ticket View (`/t/:slug`), Peek (`/run/:target`), Fleet (`/fleet`), Command Palette (`/palette`), and Settings (`/settings/*`). Zero client-side framework; only 5 runtime npm dependencies across the entire repository.
 2. **Live Region SSE (`src/server/live.ts`):** Watches the SQLite ledger, terminal backends, and background supervisor, patching changed HTML regions in place without full page reloads.
 3. **Background Supervisor (`src/daemon/supervisor.ts`):** Polls live agent runs, service PIDs (Process IDs), and GitHub PR reviews/checks (`gh`).
 4. **Chrome Extension Bridge (`src/core/chrome-bridge.ts`, `src/server/chrome.ts`):** Authenticated HTTP + WebSocket hub connecting the Manifest Version 3 (MV3) Chrome extension to workspace URLs, Tasks, `xterm.js` terminals, read-only file previews, and Chrome DevTools Protocol (CDP) browser automation.

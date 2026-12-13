@@ -31,17 +31,21 @@ export function alsoGoesLine(also: readonly string[]): string | null {
   return also.length === 0 ? null : `${listed(also)} ${also.length === 1 ? "goes" : "go"} with it.`;
 }
 
+let nextNonce = 0;
+
 /**
  * A token confirming `action` on `target` for `run` (the one the page
  * showed; null for a session no run holds), good for CONFIRM_MS from `now`:
- * `<run>.<expires>.<signature>`, so a page can show the run it is for.
+ * `<run>.<expires>.<nonce>.<signature>`, so a page can show the run it is
+ * for and two tokens issued in the same millisecond stay distinct.
  */
 export function confirmToken(action: string, target: string, run: number | null, now: number): string {
   const expires = now + CONFIRM_MS;
-  return `${run ?? "-"}.${expires}.${signature([action, target, run, expires])}`;
+  const nonce = (++nextNonce).toString(36);
+  return `${run ?? "-"}.${expires}.${nonce}.${signature([action, target, run, expires, nonce])}`;
 }
 
-const TOKEN = /^(-|[1-9][0-9]{0,15})\.([0-9]{1,16})\.([A-Za-z0-9_-]{43})$/;
+const TOKEN = /^(-|[1-9][0-9]{0,15})\.([0-9]{1,16})\.([a-z0-9]{1,16})\.([A-Za-z0-9_-]{43})$/;
 
 /** What `token` was issued for, read and checked: its run, when it lapses, and its signature; null when this process didn't issue it for `action` on `target`. */
 function issued(token: string | null, action: string, target: string): { run: number | null; expires: number; sig: string } | null {
@@ -49,7 +53,7 @@ function issued(token: string | null, action: string, target: string): { run: nu
   if (!m) return null;
   const run = m[1] === "-" ? null : Number(m[1]);
   const expires = Number(m[2]);
-  return signs(m[3], [action, target, run, expires]) ? { run, expires, sig: m[3] } : null;
+  return signs(m[4], [action, target, run, expires, m[3]]) ? { run, expires, sig: m[4] } : null;
 }
 
 /** The tokens a second press has used, by signature, each until it lapses, when it would confirm nothing anyway. */

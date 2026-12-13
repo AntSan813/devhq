@@ -22,12 +22,13 @@ describe("Stop's confirmation token (P3)", () => {
 
   test("a token written over confirms nothing: another run, another expiry, a longer life, or none at all", () => {
     const token = confirmToken("stop", "devhq-1", 7, now);
-    const [, expires, sig] = token.split(".");
-    expect(confirmedRun(`8.${expires}.${sig}`, "stop", "devhq-1", now)).toBeNull();
-    expect(confirmedRun(`-.${expires}.${sig}`, "stop", "devhq-1", now)).toBeNull();
-    expect(confirmedRun(`7.${Number(expires) - 1}.${sig}`, "stop", "devhq-1", now)).toBeNull();
-    expect(confirmedRun(`7.${now + 60_000}.${sig}`, "stop", "devhq-1", now)).toBeNull();
-    expect(confirmedRun(`7.${expires}.${"A".repeat(43)}`, "stop", "devhq-1", now)).toBeNull();
+    const [, expires, nonce, sig] = token.split(".");
+    expect(confirmedRun(`8.${expires}.${nonce}.${sig}`, "stop", "devhq-1", now)).toBeNull();
+    expect(confirmedRun(`-.${expires}.${nonce}.${sig}`, "stop", "devhq-1", now)).toBeNull();
+    expect(confirmedRun(`7.${Number(expires) - 1}.${nonce}.${sig}`, "stop", "devhq-1", now)).toBeNull();
+    expect(confirmedRun(`7.${now + 60_000}.${nonce}.${sig}`, "stop", "devhq-1", now)).toBeNull();
+    expect(confirmedRun(`7.${expires}.${nonce}x.${sig}`, "stop", "devhq-1", now)).toBeNull();
+    expect(confirmedRun(`7.${expires}.${nonce}.${"A".repeat(43)}`, "stop", "devhq-1", now)).toBeNull();
     for (const t of [null, "", "1", "ask", `${token}x`]) expect(confirmedRun(t, "stop", "devhq-1", now)).toBeNull();
   });
 });
@@ -42,7 +43,10 @@ describe("a token is good once (Gemini G4)", () => {
     expect(spendToken(token, "apply", "41", now + 2)).toEqual({ run: null });
     expect(spendToken(token, "apply", "41", now + 3)).toEqual({ why: USED });
     expect(confirmedRun(token, "apply", "41", now + 4)).toBeNull();
-    // Another token for the same press is its own.
+    // Another token for the same press is its own, even when issued in the exact same millisecond.
+    const sameMs = confirmToken("apply", "41", null, now);
+    expect(sameMs).not.toBe(token);
+    expect(spendToken(sameMs, "apply", "41", now + 5)).toEqual({ run: null });
     expect(spendToken(confirmToken("apply", "41", null, now + 5), "apply", "41", now + 6)).toEqual({ run: null });
   });
 

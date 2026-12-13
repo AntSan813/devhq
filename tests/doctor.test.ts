@@ -40,6 +40,7 @@ import {
 import {
   gatherFacts,
   parseMachines,
+  parseLsof,
   parseSs,
   parseSshHosts,
   readData,
@@ -642,6 +643,12 @@ describe("parsers", () => {
       { address: "[::1]", port: 5199, processes: [{ name: "node", pid: 1 }, { name: "node", pid: 2 }] },
       { address: "127.0.0.53%lo", port: 53, processes: [] },
     ]);
+    const lsofOut = ["p1234", "cbun", "f12", "n127.0.0.1:8558", "f13", "n127.0.0.1:8558", "p44", "ccaddy", "f9", "n*:80", "f10", "n[::1]:443"].join("\n");
+    expect(parseLsof(lsofOut)).toEqual([
+      { address: "127.0.0.1", port: 8558, processes: [{ name: "bun", pid: 1234 }] },
+      { address: "*", port: 80, processes: [{ name: "caddy", pid: 44 }] },
+      { address: "[::1]", port: 443, processes: [{ name: "caddy", pid: 44 }] },
+    ]);
   });
 
   test("ssh config hosts, without wildcard patterns", () => {
@@ -793,7 +800,7 @@ describe("reading hc, memory and the ports", () => {
     expect(readMemory(home)).toEqual({ path: file, home, projects: { ledger: ["~/ledger"] } });
   });
 
-  test.skipIf(!Bun.which("ss"))("ss and /proc: a listening service with its workspace marker", async () => {
+  test.skipIf(process.platform === "darwin" ? !Bun.which("lsof") : !Bun.which("ss"))("ss and /proc: a listening service with its workspace marker", async () => {
     const port = freePort();
     const server = Bun.spawn([process.execPath, PORT_SERVER, String(port)], {
       env: { ...process.env, DEVHQ_WORKSPACE: "/w/app/feat", DEVHQ_SERVICE: "web", SECRET: "not read" },

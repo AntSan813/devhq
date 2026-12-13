@@ -204,11 +204,119 @@ function collectData(): DataFacts {
 const PROCESS_VARS = new Set(["HOME", "DEVHQ_HOME", "DEVHQ_WORKSPACE", "DEVHQ_SERVICE"]);
 
 export function readListeners(env: NodeJS.ProcessEnv = process.env, procDir = "/proc"): Listener[] {
+  if (process.platform === "darwin" && procDir === "/proc") return readDarwinListeners(env);
   const out = run("ss", ["-ltnp"], env, 5_000);
   return parseSs(out).map((l) => ({
     ...l,
     processes: l.processes.map((p) => ({ ...p, ...readProcess(p.pid, procDir) })),
   }));
+}
+
+/** `lsof -nP -iTCP -sTCP:LISTEN -F pcn` output → listening sockets with the processes lsof names. */
+export function parseLsof(text: string): { address: string; port: number; processes: { pid: number; name: string }[] }[] {
+  const byEndpoint = new Map<string, { address: string; port: number; processes: Map<number, string> }>();
+  let curPid: number | null = null;
+  let curName = "";
+  for (const line of text.split("\n")) {
+    if (!line) continue;
+    const tag = line[0];
+    const val = line.slice(1);
+    if (tag === "p") {
+      const pid = Number(val);
+      curPid = Number.isInteger(pid) && pid > 0 ? pid : null;
+      curName = "";
+    } else if (tag === "c") {
+      curName = val;
+    } else if (tag === "n" && curPid !== null) {
+      const colon = val.lastIndexOf(":");
+      const port = Number(val.slice(colon + 1));
+      if (colon < 0 || !Number.isInteger(port) || port <= 0) continue;
+      const address = val.slice(0, colon);
+      const key = `${address}\0${port}`;
+      let entry = byEndpoint.get(key);
+      if (!entry) {
+        entry = { address, port, processes: new Map() };
+        byEndpoint.set(key, entry);
+      }
+      if (!entry.processes.has(curPid)) entry.processes.set(curPid, curName);
+    }
+  }
+  return [...byEndpoint.values()].map((e) => ({
+    address: e.address,
+    port: e.port,
+    processes: [...e.processes.entries()].map(([pid, name]) => ({ pid, name })),
+  }));
+}
+
+function readDarwinListeners(env: NodeJS.ProcessEnv): Listener[] {
+  const r = spawnSync("lsof", ["-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pcn"], { encoding: "utf8", env, timeout: 5_000 });
+  if (r.error) throw new Error((r.error as NodeJS.ErrnoException).code === "ENOENT" ? "lsof isn't installed" : r.error.message);
+  // lsof exits 1 with empty stdout when nothing listens on TCP.
+  if (r.status !== 0 && r.stdout.trim() === "") {
+    const err = firstLine(r.stderr);
+    if (err) throw new Error(`lsof exited ${r.status}: ${err}`);
+    return [];
+  }
+  const parsed = parseLsof(r.stdout);
+  const pids = [...new Set(parsed.flatMap((l) => l.processes.map((p) => p.pid)))];
+  if (pids.length === 0) return parsed.map((l) => ({ ...l, processes: [] }));
+  const cwds = readDarwinCwds(pids, env);
+  const argvs = readDarwinArgvs(pids, env);
+  const envs = readDarwinEnvs(pids, env);
+  return parsed.map((l) => ({
+    ...l,
+    processes: l.processes.map((p) => ({
+      ...p,
+      argv: argvs.get(p.pid) ?? null,
+      cwd: cwds.get(p.pid) ?? null,
+      env: envs.get(p.pid) ?? null,
+    })),
+  }));
+}
+
+function readDarwinCwds(pids: number[], env: NodeJS.ProcessEnv): Map<number, string> {
+  const out = new Map<number, string>();
+  const r = spawnSync("lsof", ["-a", "-p", pids.join(","), "-d", "cwd", "-Fn"], { encoding: "utf8", env, timeout: 5_000 });
+  if (r.error) return out;
+  let curPid: number | null = null;
+  for (const line of r.stdout.split("\n")) {
+    if (line.startsWith("p")) {
+      const pid = Number(line.slice(1));
+      curPid = Number.isInteger(pid) && pid > 0 ? pid : null;
+    } else if (line.startsWith("n") && curPid !== null) {
+      out.set(curPid, line.slice(1));
+    }
+  }
+  return out;
+}
+
+function readDarwinArgvs(pids: number[], env: NodeJS.ProcessEnv): Map<number, string[]> {
+  const out = new Map<number, string[]>();
+  const r = spawnSync("ps", ["-w", "-w", "-p", pids.join(","), "-o", "pid=,args="], { encoding: "utf8", env, timeout: 5_000 });
+  if (r.error || r.status !== 0) return out;
+  for (const line of r.stdout.split("\n")) {
+    const m = /^\s*(\d+)\s+(.+)$/.exec(line);
+    if (m) out.set(Number(m[1]), m[2].trim().split(/\s+/));
+  }
+  return out;
+}
+
+const DARWIN_ENV_RE = /(?:^|\s)(HOME|DEVHQ_HOME|DEVHQ_WORKSPACE|DEVHQ_SERVICE)=(.*?)(?=\s+[A-Za-z_][A-Za-z0-9_]*=|$)/g;
+
+function readDarwinEnvs(pids: number[], env: NodeJS.ProcessEnv): Map<number, Record<string, string>> {
+  const out = new Map<number, Record<string, string>>();
+  const r = spawnSync("ps", ["-E", "-w", "-w", "-p", pids.join(","), "-o", "pid=,command="], { encoding: "utf8", env, timeout: 5_000 });
+  if (r.error || r.status !== 0) return out;
+  for (const line of r.stdout.split("\n")) {
+    const m = /^\s*(\d+)\s+(.*)$/.exec(line);
+    if (!m) continue;
+    const vars: Record<string, string> = {};
+    for (const hit of m[2].matchAll(DARWIN_ENV_RE)) {
+      if (PROCESS_VARS.has(hit[1])) vars[hit[1]] = hit[2];
+    }
+    out.set(Number(m[1]), vars);
+  }
+  return out;
 }
 
 /** `ss -ltnp` output → listening sockets with the processes ss names. */

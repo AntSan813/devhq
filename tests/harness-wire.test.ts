@@ -14,6 +14,7 @@ import { harnessAbove, sessionStarted, type IdentityProbe } from "../src/core/ag
 import type { TerminalFacts } from "../src/core/agents/terminal";
 import { devhqArgv, hookCommand, LAUNCH_ID_VAR, writeNewFile } from "../src/core/agents/harness/shared";
 import { getRun, createRun } from "../src/core/ledger/runs";
+import { processStat } from "../src/core/process";
 import { resetDbPath, setDbPath } from "../src/core/db";
 import { createTicket } from "../src/core/tickets";
 import { resetUserConfigPath, setUserConfigPath } from "../src/core/user-config";
@@ -420,10 +421,10 @@ describe("the identity hook (can.identity)", () => {
     expect(harnessAbove(500, read)).toBe(300);
     expect(harnessAbove(400, read)).toBe(300);
     expect(harnessAbove(999, read)).toBeNull();
-    // This test's own, from the real process table: something above it that isn't a shell, where /proc can say.
+    // This test's own, from the real process table: something above it that isn't a shell.
     const mine = harnessAbove(process.pid);
-    if (process.platform === "linux") expect(readFileSync(`/proc/${mine}/status`, "utf8")).not.toMatch(/^Name:	(sh|bash|dash|zsh)$/m);
-    else expect(mine).toBeNull();
+    expect(mine).not.toBeNull();
+    expect(processStat(mine!)?.name).not.toMatch(/^(sh|bash|dash|zsh|ksh|mksh|ash)$/);
   });
 
   test("only the run's own harness, and only a live run, is heard", async () => {

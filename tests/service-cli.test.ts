@@ -186,8 +186,12 @@ describe("svc logs", () => {
       try {
         expect(e2e.run(["svc", "start"], { cwd: dir }).status).toBe(0);
         const entry = resolve(import.meta.dir, "..", "src", "index.ts");
-        // script(1) gives the command a terminal of its own.
-        const tty = Bun.spawn(["script", "-qfec", `${process.execPath} run ${entry} svc logs talker -f`, "/dev/null"], {
+        // script(1) gives the command a terminal of its own (BSD/macOS vs util-linux flags).
+        const scriptArgv =
+          process.platform === "darwin"
+            ? ["script", "-Fq", "/dev/null", process.execPath, "run", entry, "svc", "logs", "talker", "-f"]
+            : ["script", "-qfec", `${process.execPath} run ${entry} svc logs talker -f`, "/dev/null"];
+        const tty = Bun.spawn(scriptArgv, {
           cwd: dir,
           env: { ...process.env, HOME: e2e.home, DEVHQ_HOME: e2e.home },
           stdout: "pipe",

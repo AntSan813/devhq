@@ -15,8 +15,23 @@ const pathBytes = new Uint8Array(shared, pathAt);
 /** How long a run SIGTERM didn't end has before SIGKILL. */
 const KILL_AFTER_MS = 5_000;
 
-/** The test process's children that have exited and that it hasn't reaped (none known where there is no /proc). */
+/** The test process's children that have exited and that it hasn't reaped. */
 function unreaped(): string[] {
+  if (process.platform === "darwin") {
+    const r = Bun.spawnSync(["ps", "-w", "-w", "-a", "-x", "-o", "pid=,ppid=,state=,ucomm="]);
+    if (r.exitCode !== 0) return [];
+    const left: string[] = [];
+    for (const line of r.stdout.toString().split("\n")) {
+      const m = /^\s*(\d+)\s+(\d+)\s+(\S+)\s+(.+)$/.exec(line);
+      if (!m) continue;
+      if (Number(m[2]) === pid && m[3].startsWith("Z")) {
+        // macOS `ps` wraps zombie command names in parentheses, e.g. "(true)".
+        const name = m[4].trim().replace(/^\((.*)\)$/, "$1");
+        left.push(`  its child ${m[1]} (${name}) has exited and was never reaped`);
+      }
+    }
+    return left;
+  }
   let entries: string[];
   try {
     entries = readdirSync("/proc");
@@ -39,7 +54,7 @@ async function diagnosis(quietMs: number): Promise<string> {
       `The last to start was test ${Atomics.load(counters, 1)} of ${path}; a hang before a file's first test shows the file before it.`,
   ];
   // Its main thread, whose id is the process's; a clock tick is 1/100 s, so ticks in a second are a percentage.
-  const mainThread = () => processStat(pid, `/proc/${pid}/task`);
+  const mainThread = () => (process.platform === "darwin" ? processStat(pid) : processStat(pid, `/proc/${pid}/task`));
   const before = mainThread();
   await Bun.sleep(1000);
   const after = mainThread();

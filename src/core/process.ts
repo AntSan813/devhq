@@ -13,7 +13,7 @@ import {
 } from "fs";
 import { randomUUID } from "crypto";
 import { constants } from "os";
-import { join } from "path";
+import { basename, join } from "path";
 import { stateDir } from "./layout";
 
 // ── PID/session file management ─────────────────────────────────────────────
@@ -184,26 +184,30 @@ syswrite($out, "\n") if $out && $last ne "\n";
 `;
 
 /**
- * What a service runs under: `setsid bash -c SERVICE_WRAPPER devhq-service
- * <log> <times> <exit> <handover> <command> <writer>`. bash leads the session,
- * so one group kill reaches everything the service starts (svc stop), and:
+ * What a service runs under: `bash -c SERVICE_WRAPPER devhq-service
+ * <log> <times> <exit> <handover> <command> <writer>` spawned with
+ * `detached: true` (so the OS calls setsid(2) without needing a `setsid`
+ * CLI binary, which macOS does not ship). bash leads the session, so one
+ * group kill reaches everything the service starts (svc stop), and:
  *
  *   - Output goes through the log writer (LOG_WRITER); a SIGKILL of the
  *     group ends it with the rest.
- *   - The command runs in a subshell, `exec`ed when simple, so the pid devhq
- *     keeps is the program's own (a `kill <pid>` stops the service), handed
- *     over with the session's in a file of this start's own (handoverPath).
- *   - bash waits for it and writes its exit code, so `svc why` can say how
- *     it ended. A group kill takes bash first, so a stop leaves no exit
- *     record: what ended it is the stop.
+ *   - The command runs in a child `"$BASH" -c` (`exec`ed when simple, so
+ *     its `$$` is the program's own pid — portable to macOS's bash 3.2
+ *     which has no `$BASHPID`), handed over with the session's `$$` in a
+ *     file of this start's own (handoverPath).
+ *   - The outer bash waits for it and writes its exit code and timestamp
+ *     (using `$EPOCHREALTIME` on bash 5+, else perl Time::HiRes on bash
+ *     3.2), so `svc why` can say how it ended. A group kill takes bash
+ *     first, so a stop leaves no exit record: what ended it is the stop.
  */
 const SERVICE_WRAPPER = [
   `log=$1 times=$2 exitf=$3 childf=$4 cmd=$5 writer=$6`,
   `exec > >(exec perl -e "$writer" -- "$log" "$times" 2>/dev/null) 2>&1`,
-  `( printf '%s %s\\n' "$BASHPID" "$$" > "$childf"; eval "$cmd" )`,
+  `"$BASH" -c 'printf "%s %s\\n" "$$" "$1" > "$2"; eval "$3"' devhq-cmd "$$" "$childf" "$cmd"`,
   `code=$?`,
-  "us=${EPOCHREALTIME/[.,]/}",
-  `printf '%s %s\\n' "$code" "$((us / 1000))" > "$exitf"`,
+  'if [ -n "${EPOCHREALTIME:-}" ]; then us=${EPOCHREALTIME/[.,]/}; ms=$((us / 1000)); else ms=$(perl -MTime::HiRes=time -e \'printf "%d\\n", time()*1000\' 2>/dev/null || printf \'%s000\' "$(date +%s)"); fi',
+  `printf '%s %s\\n' "$code" "$ms" > "$exitf"`,
   `exit "$code"`,
 ].join("\n");
 
@@ -239,8 +243,8 @@ export async function spawnService(
   let proc: ReturnType<typeof Bun.spawn>;
   try {
     proc = Bun.spawn(
-      ["setsid", "bash", "-c", SERVICE_WRAPPER, "devhq-service", logFile, files.times, files.exit, handoverFile, wrapWithExec(command), LOG_WRITER],
-      { cwd, stdin: "ignore", stdout: fd, stderr: fd, env: { ...process.env, ...env } },
+      ["bash", "-c", SERVICE_WRAPPER, "devhq-service", logFile, files.times, files.exit, handoverFile, wrapWithExec(command), LOG_WRITER],
+      { cwd, stdin: "ignore", stdout: fd, stderr: fd, env: { ...process.env, ...env }, detached: true },
     );
   } finally {
     closeSync(fd);
@@ -260,7 +264,7 @@ export async function spawnService(
     }
     throw new Error(why);
   };
-  if (!handover) return refuse(`its wrapper didn't start (setsid and bash must be on PATH): ${readFileSync(logFile, "utf8").trim().slice(0, 200) || "no output"}`);
+  if (!handover) return refuse(`its wrapper didn't start (bash must be on PATH): ${readFileSync(logFile, "utf8").trim().slice(0, 200) || "no output"}`);
   // The session handed over is the one this start made, led by the wrapper
   // it spawned, and the program is that wrapper's child (unless it has
   // already ended). Its parent, not its session: a program may leave the
@@ -318,12 +322,46 @@ export function clearExitRecord(logFile: string): void {
 
 // ── Whether a pid file's process is still its service ───────────────────────
 
+/** Parse macOS `ps -o cputime=` (`M:SS.cc`, `HH:MM:SS`, `D-HH:MM:SS`) into centisecond ticks. */
+function parseDarwinCpuTicks(text: string): number {
+  let days = 0;
+  let rest = text;
+  const dash = rest.indexOf("-");
+  if (dash !== -1) {
+    days = Number(rest.slice(0, dash)) || 0;
+    rest = rest.slice(dash + 1);
+  }
+  const parts = rest.split(":");
+  let seconds = days * 86400;
+  if (parts.length === 2) seconds += (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0);
+  else if (parts.length === 3) seconds += (Number(parts[0]) || 0) * 3600 + (Number(parts[1]) || 0) * 60 + (Number(parts[2]) || 0);
+  return Math.round(seconds * 100);
+}
+
+/** Process metadata on macOS via `ps` (used when `procDir` is the default `/proc`). */
+function darwinProcessStat(pid: number): { name: string; state: string; ppid: number; start: number; cpuTicks: number } | null {
+  const r = Bun.spawnSync(["ps", "-w", "-w", "-p", String(pid), "-o", "ppid=,state=,lstart=,cputime=,ucomm="], {
+    env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
+  });
+  if (r.exitCode !== 0) return null;
+  const line = r.stdout.toString().trim();
+  if (!line) return null;
+  const m = /^(\d+)\s+(\S+)\s+([A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d+\s+\d{2}:\d{2}:\d{2}\s+\d{4})\s+(\S+)\s+(.+)$/.exec(line);
+  if (!m) return null;
+  const ppid = Number(m[1]);
+  const state = m[2][0];
+  const startMs = Date.parse(`${m[3]} UTC`);
+  if (!Number.isFinite(startMs) || startMs <= 0) return null;
+  return { name: basename(m[5].trim()), state, ppid, start: Math.floor(startMs / 1000), cpuTicks: parseDarwinCpuTicks(m[4]) };
+}
+
 /**
- * A process's name, state letter, parent, start time and CPU time (both in
- * clock ticks: since boot, and user plus system), from /proc/<pid>/stat; null
- * when it can't be read. `procDir` `/proc/<pid>/task` reads one thread of it.
+ * A process's name, state letter, parent, start time and CPU time, from
+ * /proc/<pid>/stat on Linux or `ps` on macOS; null when it can't be read.
+ * `procDir` `/proc/<pid>/task` reads one thread of it (or a test fixture).
  */
 export function processStat(pid: number, procDir = "/proc"): { name: string; state: string; ppid: number; start: number; cpuTicks: number } | null {
+  if (procDir === "/proc" && process.platform === "darwin") return darwinProcessStat(pid);
   let text: string;
   try {
     text = readFileSync(join(procDir, String(pid), "stat"), "utf8");
@@ -339,7 +377,7 @@ export function processStat(pid: number, procDir = "/proc"): { name: string; sta
   return { name, state: fields[0], ppid: Number(fields[1]), start, cpuTicks: Number(fields[11]) + Number(fields[12]) };
 }
 
-/** When process `pid` started, in clock ticks since boot; null outside Linux or once it has gone. */
+/** When process `pid` started (clock ticks since boot on Linux, epoch seconds on macOS); null once it has gone. */
 export function processStartTicks(pid: number, procDir = "/proc"): number | null {
   return processStat(pid, procDir)?.start ?? null;
 }
@@ -360,7 +398,7 @@ export type Liveness = "running" | "dead" | "unknown";
  *     (serviceMarker) are this service's, so running; another service's,
  *     so dead; or not there at all, as for a service devhq started before
  *     it marked them, which can't be told from anything else: unknown;
- *   - no /proc to read (outside Linux): unknown.
+ *   - unreadable process table: unknown.
  * Unknown is never a death and never a return: what must act on a service
  * (stop, start) treats it as running, as devhq always has, and the watcher
  * claims nothing.
@@ -371,6 +409,7 @@ export function serviceLiveness(proc: ServiceProcess, marker: Record<string, str
   if (!stat) return "unknown";
   if (stat.state === "Z") return "dead";
   if (proc.start !== undefined) return stat.start === proc.start ? "running" : "dead";
+  if (procDir === "/proc" && process.platform === "darwin") return darwinMarkerLiveness(proc.pid, marker);
   const env = environOf(join(procDir, String(proc.pid)));
   if (!env) return "unknown";
   if (carriesMarker(env, marker)) return "running";
@@ -503,18 +542,77 @@ function holdsSocket(pidDir: string, inodes: Set<string>): boolean {
   });
 }
 
+/** Whether a whitespace-delimited `k=v` entry appears in `ps -E` command+env output. */
+function psLineHasEnv(line: string, k: string, v: string): boolean {
+  const token = `${k}=${v}`;
+  let idx = line.indexOf(token);
+  while (idx !== -1) {
+    const beforeOk = idx === 0 || line[idx - 1] === " " || line[idx - 1] === "\t";
+    const after = idx + token.length;
+    const afterOk = after === line.length || line[after] === " " || line[after] === "\t";
+    if (beforeOk && afterOk) return true;
+    idx = line.indexOf(token, idx + 1);
+  }
+  return false;
+}
+
+const psLineHasMarker = (line: string, marker: Record<string, string>): boolean =>
+  Object.entries(marker).every(([k, v]) => psLineHasEnv(line, k, v));
+
+function darwinMarkerLiveness(pid: number, marker: Record<string, string>): Liveness {
+  const r = Bun.spawnSync(["ps", "-E", "-w", "-w", "-p", String(pid), "-o", "command="]);
+  if (r.exitCode !== 0) return "unknown";
+  const line = r.stdout.toString().trim();
+  if (!line) return "unknown";
+  if (psLineHasMarker(line, marker)) return "running";
+  const hasAnyKey = Object.keys(marker).some((k) => new RegExp(`(?:^|\\s)${k}=`).test(line));
+  return hasAnyKey ? "dead" : "unknown";
+}
+
+function darwinMarkedInPids(pids: number[] | null, marker: Record<string, string>): number[] {
+  const argv =
+    pids === null
+      ? ["ps", "-E", "-w", "-w", "-a", "-x", "-o", "pid=,command="]
+      : ["ps", "-E", "-w", "-w", "-p", pids.join(","), "-o", "pid=,command="];
+  const r = Bun.spawnSync(argv);
+  if (r.exitCode !== 0) return [];
+  const found: number[] = [];
+  for (const raw of r.stdout.toString().split("\n")) {
+    const m = /^\s*(\d+)\s+(.*)$/.exec(raw);
+    if (!m) continue;
+    const pid = Number(m[1]);
+    if (pid === process.pid) continue;
+    if (psLineHasMarker(m[2], marker)) found.push(pid);
+  }
+  return found;
+}
+
+function darwinListeningPids(port: number): number[] {
+  const r = Bun.spawnSync(["lsof", "-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"]);
+  if (r.exitCode !== 0) return [];
+  const pids = new Set<number>();
+  for (const line of r.stdout.toString().split("\n")) {
+    const pid = Number(line.trim());
+    if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) pids.add(pid);
+  }
+  return [...pids];
+}
+
 /**
  * Processes carrying `marker` that listen on `port`: what is left of a
  * service after its session is gone and still holds its port. Only marked
  * processes are candidates, so another workspace's service, or anything
  * devhq didn't start, is never picked even when it holds the same port.
- * Reads /proc, so outside Linux it finds nothing.
  */
 export function ownPortHolders(
   port: number,
   marker: Record<string, string>,
   procDir = "/proc",
 ): number[] {
+  if (procDir === "/proc" && process.platform === "darwin") {
+    const listeners = darwinListeningPids(port);
+    return listeners.length === 0 ? [] : darwinMarkedInPids(listeners, marker);
+  }
   const inodes = listeningSocketInodes(port, procDir);
   if (inodes.size === 0) return [];
   return markedProcesses(marker, procDir).filter((pid) => holdsSocket(join(procDir, String(pid)), inodes));
@@ -524,10 +622,10 @@ export function ownPortHolders(
  * Processes carrying `marker`, whatever session they are in now: a
  * service's program, what it started and its log writer, and, once its
  * program has ended, whatever of it lives on (a server that daemonized). Only devhq's spawn of the service sets the markers, and
- * every child inherits them, so nothing else is picked. Reads /proc, so
- * outside Linux it finds nothing.
+ * every child inherits them, so nothing else is picked.
  */
 export function markedProcesses(marker: Record<string, string>, procDir = "/proc"): number[] {
+  if (procDir === "/proc" && process.platform === "darwin") return darwinMarkedInPids(null, marker);
   let entries: string[];
   try {
     entries = readdirSync(procDir);

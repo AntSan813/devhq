@@ -1,6 +1,6 @@
 import { spawnSync } from "child_process";
 import { createHash } from "crypto";
-import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import type { TmuxRunner } from "../src/core/tmux";
@@ -16,8 +16,9 @@ export function tmpDir(): string {
     `ws-test-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
   mkdirSync(dir, { recursive: true });
-  _dirs.push(dir);
-  return dir;
+  const real = realpathSync(dir);
+  _dirs.push(real);
+  return real;
 }
 
 export function cleanupTmpDirs(): void {
@@ -200,23 +201,43 @@ export async function waitForPortServer(
   }
 }
 
+/** Process `pid`'s session ID (POSIX getsid(2)), portable across Linux and macOS. */
+export function sessionOf(pid: number): number | null {
+  const r = spawnSync("python3", ["-c", "import os, sys; print(os.getsid(int(sys.argv[1])))", String(pid)], { encoding: "utf8" });
+  if (r.status !== 0) return null;
+  const n = Number(r.stdout.trim());
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 /**
- * The pids of live processes whose command line is exactly `argv`, from
- * /proc: for finding what a test's command left running, by an argument
- * no other process has (`sleep 37.5124`, say).
+ * The pids of live processes whose command line is exactly `argv`: for
+ * finding what a test's command left running, by an argument no other
+ * process has (`sleep 37.5124`, say). Reads /proc on Linux, `ps` on macOS.
  */
 export function pidsRunning(...argv: string[]): number[] {
-  const want = argv.join("\0") + "\0";
-  return readdirSync("/proc")
-    .filter((e) => /^\d+$/.test(e))
-    .filter((e) => {
-      try {
-        return readFileSync(`/proc/${e}/cmdline`, "utf8") === want && !readFileSync(`/proc/${e}/stat`, "utf8").includes(") Z ");
-      } catch {
-        return false; // Gone since the listing.
-      }
-    })
-    .map(Number);
+  if (existsSync("/proc")) {
+    const want = argv.join("\0") + "\0";
+    return readdirSync("/proc")
+      .filter((e) => /^\d+$/.test(e))
+      .filter((e) => {
+        try {
+          return readFileSync(`/proc/${e}/cmdline`, "utf8") === want && !readFileSync(`/proc/${e}/stat`, "utf8").includes(") Z ");
+        } catch {
+          return false; // Gone since the listing.
+        }
+      })
+      .map(Number);
+  }
+  const want = argv.join(" ");
+  const r = spawnSync("ps", ["-w", "-w", "-a", "-x", "-o", "pid=,state=,args="], { encoding: "utf8" });
+  if (r.status !== 0) return [];
+  const pids: number[] = [];
+  for (const line of r.stdout.split("\n")) {
+    const m = /^\s*(\d+)\s+(\S+)\s+(.+)$/.exec(line);
+    if (!m || m[2].startsWith("Z")) continue;
+    if (m[3].trim() === want) pids.push(Number(m[1]));
+  }
+  return pids;
 }
 
 /** A sleep's length no other process will have, to find it by (pidsRunning). */

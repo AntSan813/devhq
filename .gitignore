@@ -2,6 +2,9 @@ node_modules/
 .bun/
 .devhq/
 .claude/
+# Bundled default workspace template ships .claude/README.md.
+!templates/default/.claude/
+!templates/default/.claude/**
 ~/
 .DS_Store
 dist/

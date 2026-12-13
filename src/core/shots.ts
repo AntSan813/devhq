@@ -13,6 +13,7 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readlinkSync, realpathSync, statSync } from "fs";
 import { dirname, extname, join } from "path";
 import { SHOTS_DIR, type Layout } from "./layout";
+import { canPin, openPinnedFile } from "./pinned-file";
 
 export type ShotKind = "still" | "clip";
 
@@ -102,17 +103,23 @@ export function shotFile(folder: string, name: string): ShotFile | null {
  * Opens a file devhq checked (its real path `path`, its inode `ino`) and
  * checks the file it opened is that one: a link swapped in, at its last
  * step or at a folder above it, between the look and the open, is refused.
- * Linux says what an open descriptor is; elsewhere the open refuses a link
- * at its last step, and the descriptor's inode must be the one looked at.
+ * Walks every folder from `/` with O_NOFOLLOW (pinned-file.ts) on Linux and
+ * macOS; elsewhere falls back to O_NOFOLLOW + inode check.
  * Shots, ticket images (web/) and memory notes (memory-view.ts) are opened
  * through it. The descriptor, or null.
  */
 export function openFenced(path: string, ino: number): number | null {
   let fd: number;
-  try {
-    fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
-  } catch {
-    return null;
+  if (canPin() && path.startsWith("/")) {
+    const pinned = openPinnedFile(path);
+    if (pinned === null) return null;
+    fd = pinned;
+  } else {
+    try {
+      fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    } catch {
+      return null;
+    }
   }
   try {
     const st = fstatSync(fd);

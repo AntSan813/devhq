@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
-import { closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "fs";
+import { randomBytes } from "crypto";
+import { closeSync, copyFileSync, existsSync, fsyncSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { basename, dirname, join, resolve } from "path";
 import { devhqDir } from "./paths";
@@ -500,16 +501,23 @@ export function backupDatabase(db: Database, devhqDir: string, label: string, at
   const backupsDir = join(devhqDir, "backups");
   mkdirSync(backupsDir, { recursive: true });
   const target = claimBackupFile(backupsDir, `devhq-${label}-${backupStamp(at)}`);
+  // VACUUM INTO writes into a fresh sibling temp file rather than directly over the
+  // 0-byte placeholder: macOS's system SQLite refuses any existing file (even empty)
+  // with "output file already exists", and renaming after fsync also keeps `target`
+  // atomic if a crash lands mid-backup.
+  const tmp = join(backupsDir, `.backup-${process.pid}-${randomBytes(6).toString("hex")}.tmp.db`);
   try {
-    db.run("VACUUM INTO ?", [target]);
+    db.run("VACUUM INTO ?", [tmp]);
     // VACUUM INTO does not fsync its output, and a backup that a power cut
     // can leave half-written is not one.
-    fsyncFile(target);
+    fsyncFile(tmp);
+    renameSync(tmp, target);
     for (const name of BACKED_UP_FILES) {
       const source = join(devhqDir, name);
       if (existsSync(source)) copyFileSync(source, sidecarPath(target, name));
     }
   } catch (err) {
+    rmSync(tmp, { force: true });
     removeBackup(target);
     throw err;
   }
@@ -517,9 +525,9 @@ export function backupDatabase(db: Database, devhqDir: string, label: string, at
 }
 
 /**
- * Create an empty `<stem>[-n].db` that no other process has, for VACUUM INTO
- * to fill (it accepts an empty file). Creating it exclusively is what makes
- * two devhqs backing up in the same second pick different names.
+ * Reserve `<stem>[-n].db` exclusively so two devhqs backing up in the same
+ * second always pick distinct final names; `backupDatabase` atomically
+ * renames its completed VACUUM INTO temp file over this placeholder.
  */
 function claimBackupFile(backupsDir: string, stem: string): string {
   for (let n = 1; ; n++) {

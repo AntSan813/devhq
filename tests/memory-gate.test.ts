@@ -4,7 +4,7 @@ import { hostname } from "os";
 import { join } from "path";
 import { resetConfigCache } from "../src/core/config";
 import { resetDbPath, setDbPath } from "../src/core/db";
-import { decideMemoryGate, memoryGate, memoryRefusal, parseMeminfo, readMemoryUsers, type MemoryUser } from "../src/core/memory-gate";
+import { decideMemoryGate, memoryGate, memoryRefusal, parseMeminfo, parseVmStat, readMemoryUsers, type MemoryUser } from "../src/core/memory-gate";
 import { readServiceProcess } from "../src/core/process";
 import { startServices, stopServices } from "../src/core/services";
 import { resetUserConfigPath, setUserConfigPath } from "../src/core/user-config";
@@ -39,6 +39,18 @@ describe("parseMeminfo", () => {
   test("MemAvailable and MemTotal in MB; null without them", () => {
     expect(parseMeminfo(MEMINFO(1_048_576))).toEqual({ freeMb: 1024, totalMb: 16000 });
     expect(parseMeminfo("MemTotal: 100 kB\nMemFree: 50 kB\n")).toBeNull();
+  });
+
+  test("parseVmStat reads macOS vm_stat page size and reclaimable pages", () => {
+    const sample = [
+      "Mach Virtual Memory Statistics: (page size of 16384 bytes)",
+      "Pages free:                 32768.",
+      "Pages active:               100000.",
+      "Pages inactive:             65536.",
+      "Pages speculative:          16384.",
+    ].join("\n");
+    expect(parseVmStat(sample, 16 * 1024 * 1024 * 1024)).toEqual({ freeMb: 1792, totalMb: 16384 });
+    expect(parseVmStat("unrelated output", 16 * 1024 * 1024 * 1024)).toBeNull();
   });
 });
 

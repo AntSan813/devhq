@@ -47,7 +47,7 @@ describe("e2e: ticket lifecycle", () => {
     const e = setupE2E();
     const repo = makeRepoFixture(e.home, "myapp", { yaml: MINIMAL_YAML });
     e.run(["ticket", "new", "auth flow"], { cwd: repo });
-    const r = e.run(["ticket", "edit", "devhq-1"], { cwd: repo, env: { EDITOR: "sed -i s/auth/login/", VISUAL: "" } });
+    const r = e.run(["ticket", "edit", "devhq-1"], { cwd: repo, env: { EDITOR: "perl -pi -e s/auth/login/", VISUAL: "" } });
     expect(r.status).toBe(0);
     expect(stripAnsi(e.run(["ticket", "view", "devhq-1"], { cwd: repo }).stdout)).toContain("login flow");
 

@@ -12,10 +12,10 @@
  * It fails open: an identity that can't be recorded leaves the run without
  * one.
  */
-import { readFileSync } from "fs";
 import { DevhqError } from "../../ui";
 import { HARNESSES, type HarnessId } from "../harness-id";
 import { recordHarnessSession, runByLaunchId, runRef, type Run } from "../ledger/runs";
+import { processStat } from "../process";
 import { LAUNCH_ID_VAR } from "./harness/shared";
 import type { TerminalFacts } from "./terminal";
 import { hcTerminal } from "./terminal-hc";
@@ -52,16 +52,10 @@ export interface IdentityProbe {
 /** A shell a harness runs its hooks through (`sh -c`): never the harness itself. */
 const HOOK_SHELLS = new Set(["sh", "bash", "dash", "zsh", "ksh", "mksh", "ash"]);
 
-/** A process's name and parent, from /proc; null where there is none (macOS) or the process is gone. */
+/** A process's name and parent, via processStat (Linux /proc or macOS ps); null when gone or unreadable. */
 function procOf(pid: number): { name: string; ppid: number } | null {
-  try {
-    const status = readFileSync(`/proc/${pid}/status`, "utf8");
-    const name = /^Name:\t(.*)$/m.exec(status)?.[1];
-    const ppid = /^PPid:\t(\d+)$/m.exec(status)?.[1];
-    return name === undefined || ppid === undefined ? null : { name, ppid: Number(ppid) };
-  } catch {
-    return null;
-  }
+  const st = processStat(pid);
+  return st ? { name: st.name, ppid: st.ppid } : null;
 }
 
 /** The nearest process above `pid` that isn't a shell: what ran a hook through `sh -c`. Null when the table can't say. */

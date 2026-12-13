@@ -26,7 +26,7 @@ function transcript(): string {
   step(["ticket", "status", "devhq-1", "inbox"]);
   step(["ticket", "status", "devhq-1", "bogus"]);
   step(["ticket", "status", "devhq-99", "done"]);
-  step(["ticket", "edit", "devhq-1"], { EDITOR: "sed -i s/auth/login/", VISUAL: "" });
+  step(["ticket", "edit", "devhq-1"], { EDITOR: "perl -pi -e s/auth/login/", VISUAL: "" });
   step(["ticket", "edit", "devhq-1"], { EDITOR: "true", VISUAL: "" });
   step(["ticket", "dep", "add", "devhq-1", "--on", "devhq-2"]);
   step(["ticket", "dep", "add", "devhq-2", "--on", "devhq-1"]);

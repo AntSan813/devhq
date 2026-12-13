@@ -259,13 +259,16 @@ describe("devhq serve", () => {
     mkdirSync(unitDir, { recursive: true });
     writeFileSync(unitFile, otherUnit);
 
-    // Fake caddy (avoid apt-get), fake bun (avoid slow install/build), and fake systemctl logging every call.
+    // Fake uname (Linux so systemd setup branch executes on macOS CI too), caddy (avoid apt-get),
+    // bun (avoid slow install/build), and systemctl logging every call.
+    writeFileSync(join(fakeBin, "uname"), `#!/bin/sh\necho "Linux"\n`);
     writeFileSync(join(fakeBin, "caddy"), `#!/bin/sh\necho "v2.8.4"\n`);
     writeFileSync(join(fakeBin, "bun"), `#!/bin/sh\nif [ "$1" = "--version" ]; then echo "1.4.5"; fi\nexit 0\n`);
     writeFileSync(
       join(fakeBin, "systemctl"),
       `#!/bin/sh\necho "$*" >> "${ctlLog}"\nif [ "$2" = "show-environment" ]; then exit 0; fi\nif [ "$2" = "show" ]; then\n  case "$*" in\n    *FragmentPath*) echo "${unitFile}" ;;\n    *ExecStart*) echo "{ path=/other/checkout/bin/devhq ; argv[]=/other/checkout/bin/devhq serve ; }" ;;\n  esac\n  exit 0\nfi\nexit 0\n`,
     );
+    chmodSync(join(fakeBin, "uname"), 0o755);
     chmodSync(join(fakeBin, "caddy"), 0o755);
     chmodSync(join(fakeBin, "bun"), 0o755);
     chmodSync(join(fakeBin, "systemctl"), 0o755);

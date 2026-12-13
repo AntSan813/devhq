@@ -1,7 +1,7 @@
 import { describe, expect, test, afterEach } from "bun:test";
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from "fs";
 import { join } from "path";
-import { tmpDir, cleanupTmpDirs, freePort, pidsRunning, PORT_SERVER, uniqueSleep, waitForPortServer } from "./helpers";
+import { tmpDir, cleanupTmpDirs, freePort, pidsRunning, PORT_SERVER, sessionOf, uniqueSleep, waitForPortServer } from "./helpers";
 import {
   wrapWithExec,
   writeServiceProcess,
@@ -18,6 +18,7 @@ import {
   serviceLiveness,
   serviceRunning,
   processStartTicks,
+  processStat,
   readExitRecord,
   runCommand,
   runFiles,
@@ -251,11 +252,11 @@ describe("spawnService", () => {
       expect(isRunning(proc.pid)).toBe(true);
       // The pid is sleep's (exec'd), led by the wrapper's session. The
       // subshell hands it over just before its exec, so the name may lag.
-      const comm = () => readFileSync(`/proc/${proc.pid}/comm`, "utf8").trim();
+      const comm = () => processStat(proc.pid)?.name;
       for (let i = 0; i < 50 && comm() !== "sleep"; i++) await Bun.sleep(10);
       expect(comm()).toBe("sleep");
       expect(proc.sid).not.toBe(proc.pid);
-      expect(readFileSync(`/proc/${proc.pid}/stat`, "utf8").split(") ")[1].split(" ")[3]).toBe(String(proc.sid));
+      expect(sessionOf(proc.pid)).toBe(proc.sid);
       expect(proc.started_at).toBeGreaterThanOrEqual(before);
       // The handover is gone once read: beside the log, only its times.
       expect(readdirSync(dir).sort()).toEqual(["test.log", "test.times"]);
@@ -273,11 +274,14 @@ describe("spawnService", () => {
       const [a, b] = started.map((s) => (s.status === "fulfilled" ? s.value : null));
       expect(pidsRunning("sleep", first)).toEqual([a!.pid]);
       expect(pidsRunning("sleep", second)).toEqual([b!.pid]);
-      for (const p of [a!, b!]) expect(readFileSync(`/proc/${p.pid}/stat`, "utf8").split(") ")[1].split(" ")[3]).toBe(String(p.sid));
+      for (const p of [a!, b!]) expect(sessionOf(p.pid)).toBe(p.sid);
       expect(a!.sid).not.toBe(b!.sid);
     } finally {
       for (const pid of [...pidsRunning("sleep", first), ...pidsRunning("sleep", second)]) {
-        try { process.kill(-Number(readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].split(" ")[3]), "SIGKILL"); } catch {}
+        const sid = sessionOf(pid);
+        if (sid) {
+          try { process.kill(-sid, "SIGKILL"); } catch {}
+        }
       }
     }
   });
@@ -287,7 +291,8 @@ describe("spawnService", () => {
     const marker = uniqueSleep();
     try {
       for (let i = 0; i < 5; i++) {
-        const proc = await spawnService(`setsid sleep ${marker}`, dir, join(dir, `run${i}.log`), {});
+        // Comma operator keeps the command free of `;`, so wrapWithExec still `exec`s it in place.
+        const proc = await spawnService(`perl -MPOSIX=setsid -e 'setsid(), exec @ARGV' -- sleep ${marker}`, dir, join(dir, `run${i}.log`), {});
         // Handed over just before the execs (setsid's, then sleep's).
         for (let j = 0; j < 50 && pidsRunning("sleep", marker).length === 0; j++) await Bun.sleep(10);
         expect(pidsRunning("sleep", marker)).toEqual([proc.pid]);
@@ -425,7 +430,7 @@ describe("spawnService", () => {
 
   test("without perl, which writes its log, a service isn't started, and says why", async () => {
     const dir = tmpDir();
-    const PATH = pathWith({ bash: Bun.which("bash")!, setsid: Bun.which("setsid")!, sleep: Bun.which("sleep")! }, { only: true });
+    const PATH = pathWith({ bash: Bun.which("bash")!, sleep: Bun.which("sleep")! }, { only: true });
     const marker = uniqueSleep();
     await expect(spawnService(`sleep ${marker}`, dir, join(dir, "test.log"), { PATH })).rejects.toThrow("perl isn't on PATH, and it writes the service's log");
     expect(pidsRunning("sleep", marker)).toEqual([]);

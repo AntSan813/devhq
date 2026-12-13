@@ -1088,12 +1088,12 @@ describe("two workspaces of one project", () => {
     "stop kills a process that left the service's session but still holds its port",
     async () => {
       const port = freePort();
-      // `setsid` puts the server in a session of its own, out of reach of the
-      // session-group kill; the shell's `sleep` keeps the service "running".
+      // `POSIX::setsid` puts the server in a session of its own, out of reach of
+      // the session-group kill (portable across Linux and macOS); `sleep` keeps the service "running".
       const ws = duoWorkspace({
         allocated: port,
         declared: freePort(),
-        start: `setsid ${process.execPath} ${PORT_SERVER} {{port}} & sleep 300`,
+        start: `perl -MPOSIX=setsid -e 'setsid(), exec @ARGV' -- ${process.execPath} ${PORT_SERVER} {{port}} & sleep 300`,
       });
       try {
         await startServices(ws);
@@ -1119,7 +1119,7 @@ describe("two workspaces of one project", () => {
       // The program puts the server in a session of its own and exits: at once, or a second later.
       for (const exits of ["exit 0", "sleep 1"]) {
         const port = freePort();
-        const ws = duoWorkspace({ allocated: port, declared: freePort(), start: `setsid ${process.execPath} ${PORT_SERVER} {{port}} & ${exits}` });
+        const ws = duoWorkspace({ allocated: port, declared: freePort(), start: `perl -MPOSIX=setsid -e 'setsid(), exec @ARGV' -- ${process.execPath} ${PORT_SERVER} {{port}} & ${exits}` });
         const marker = serviceMarker(ws, "web");
         try {
           resetConfigCache();

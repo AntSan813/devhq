@@ -80,10 +80,21 @@ describe("on this machine, through its login shell", () => {
 
   test("on the PATH but not logged in", async () => {
     const m = machine(["codex"]);
-    expect(await checkAvailable(CODEX_PROBE, null, { env: m.env })).toEqual({
+    // A login-file check covering this OS catches missing credentials via the live probe.
+    const anyOsProbe = { binary: "codex", login: { files: [".codex/auth.json"], on: ["Linux", "Darwin"] } };
+    expect(await checkAvailable(anyOsProbe, null, { env: m.env })).toEqual({
       ok: false,
       why: `codex isn't logged in on ${hostname()} (no ~/.codex/auth.json)`,
     });
+    // CODEX_PROBE checks ~/.codex/auth.json on Linux only (macOS may use the Keychain).
+    if (process.platform === "darwin") {
+      expect(await checkAvailable(CODEX_PROBE, null, { env: m.env })).toEqual({ ok: true });
+    } else {
+      expect(await checkAvailable(CODEX_PROBE, null, { env: m.env })).toEqual({
+        ok: false,
+        why: `codex isn't logged in on ${hostname()} (no ~/.codex/auth.json)`,
+      });
+    }
   });
 
   test("a login shell that hangs is a check that couldn't finish, not a verdict", async () => {

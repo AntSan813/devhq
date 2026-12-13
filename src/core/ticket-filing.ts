@@ -10,13 +10,14 @@
  * devhq starts carries), else, with no launch id, the live run of the
  * workspace it is in.
  */
+import { realpathSync } from "fs";
 import { getDb } from "./db";
 import { filedByAgent } from "./filed-by";
 import { appendEvent } from "./ledger/events";
 import { liveRunOfWorkspace, runByLaunchId, type Run } from "./ledger/runs";
 import { ancestors } from "./paths";
 import { createTicket, getTicketById, updateTicket, type Ticket } from "./tickets";
-import { getWorkspaceByDir, getWorkspaceByUid, type Workspace } from "./workspaces";
+import { getWorkspaceByDir, getWorkspaceByUid, listWorkspaces, type Workspace } from "./workspaces";
 import { DevhqError } from "../ui";
 
 /** The agent a call comes from, as far as where it runs says. */
@@ -30,13 +31,37 @@ export interface AgentHere {
   ticket: Ticket | null;
 }
 
-/** The live workspace on this machine whose folder is `folder` or holds it. */
+const realOr = (path: string): string => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+};
+
+/** The live workspace on this machine whose folder is `folder` or holds it (handling symlinked paths on either side). */
 function workspaceHolding(folder: string): Workspace | null {
   for (const dir of ancestors(folder)) {
     const ws = getWorkspaceByDir(dir);
     if (ws && ws.machine === null) return ws;
   }
-  return null;
+  const realFolder = realOr(folder);
+  const realAncestors = new Set(ancestors(realFolder));
+  if (realFolder !== folder) {
+    for (const dir of realAncestors) {
+      const ws = getWorkspaceByDir(dir);
+      if (ws && ws.machine === null) return ws;
+    }
+  }
+  let best: Workspace | null = null;
+  for (const ws of listWorkspaces()) {
+    if (ws.machine !== null) continue;
+    const realWsDir = realOr(ws.dir);
+    if (realAncestors.has(realWsDir) && (!best || realWsDir.length > realOr(best.dir).length)) {
+      best = ws;
+    }
+  }
+  return best;
 }
 
 /**

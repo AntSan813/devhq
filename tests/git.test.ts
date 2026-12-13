@@ -1,9 +1,10 @@
 import { describe, expect, setDefaultTimeout, spyOn, test, afterAll, beforeAll } from "bun:test";
 
 setDefaultTimeout(20_000);
-import { mkdirSync, readFileSync, writeFileSync, rmSync } from "fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync, rmSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
+import { sessionOf } from "./helpers";
 import {
   isGitRepo,
   fetchOrigin,
@@ -52,7 +53,9 @@ function git(args: string, cwd = repoDir) {
 }
 
 beforeAll(() => {
-  const base = join(tmpdir(), `ws-git-test-${Date.now()}`);
+  const rawBase = join(tmpdir(), `ws-git-test-${Date.now()}`);
+  mkdirSync(rawBase, { recursive: true });
+  const base = realpathSync(rawBase);
 
   // Create bare "remote" with main as default branch
   bareDir = join(base, "origin.git");
@@ -528,10 +531,10 @@ describe("a command he runs at a terminal waits on git, and leaves git that term
   }, 20_000);
 
   test("at the terminal git runs in devhq's own session, so a passphrase or password prompt reaches him; the watcher's has a session of its own", async () => {
-    const sessionOf = (pid: number) => Bun.spawnSync(["ps", "-o", "sid=", "-p", String(pid)]).stdout.toString().trim();
-    const own = sessionOf(process.pid);
-    // A git alias run by the shell git starts says which session it is in.
-    const asked = async () => (await gitAsync(repoDir, ["-c", "alias.session=!ps -o sid= -p $$", "session"])).stdout.trim();
+    const own = String(sessionOf(process.pid) ?? "");
+    // A git alias run by the shell git starts says which session it is in (POSIX getsid works on Linux and macOS).
+    const asked = async () =>
+      (await gitAsync(repoDir, ["-c", "alias.session=!python3 -c 'import os; print(os.getsid(0))'", "session"])).stdout.trim();
     expect(own).not.toBe("");
     expect(await asked()).not.toBe(own);
     expect(await atTerminal(asked)).toBe(own);
@@ -547,18 +550,22 @@ describe("a command he runs at a terminal waits on git, and leaves git that term
     const seen = join(dir, "seen");
     writeFileSync(
       join(bin, "git"),
-      `#!/bin/sh\n{ [ "$(ps -o sid= -p $$ | tr -d ' ')" = "$$" ] && echo own-session || echo devhq-session; [ -t 0 ] && echo terminal || echo no-terminal; } >> '${seen}'\nexec '${Bun.which("git")}' "$@"\n`,
+      `#!/bin/sh\n{ [ "$(python3 -c 'import os; print(os.getsid(0))')" = "$$" ] && echo own-session || echo devhq-session; [ -t 0 ] && echo terminal || echo no-terminal; } >> '${seen}'\nexec '${Bun.which("git")}' "$@"\n`,
       { mode: 0o755 },
     );
     const entry = join(import.meta.dir, "..", "src", "index.ts");
     const env = { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: dir, DEVHQ_HOME: dir };
     // devhq init asks git first whether it is in a repository; here it isn't, so it stops there.
     const firstGit = () => readFileSync(seen, "utf8").split("\n").slice(0, 2);
+    const scriptArgv =
+      process.platform === "darwin"
+        ? ["script", "-q", "/dev/null", process.execPath, "run", entry, "init"]
+        : ["script", "-qec", `'${process.execPath}' run '${entry}' init`, "/dev/null"];
     try {
-      Bun.spawnSync(["script", "-qec", `bun run '${entry}' init`, "/dev/null"], { cwd: empty, env, stdin: "ignore" });
+      Bun.spawnSync(scriptArgv, { cwd: empty, env, stdin: "ignore" });
       expect(firstGit()).toEqual(["devhq-session", "terminal"]);
       rmSync(seen);
-      Bun.spawnSync(["bun", "run", entry, "init"], { cwd: empty, env, stdin: "ignore" });
+      Bun.spawnSync([process.execPath, "run", entry, "init"], { cwd: empty, env, stdin: "ignore" });
       expect(firstGit()).toEqual(["own-session", "no-terminal"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

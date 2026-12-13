@@ -12,8 +12,8 @@
  * never refuse: a measurement devhq can't make is no reason to stop him.
  */
 import { readdirSync, readFileSync } from "fs";
-import { hostname } from "os";
-import { join } from "path";
+import { hostname, totalmem } from "os";
+import { basename, join } from "path";
 import { DEFAULT_MIN_FREE_MEMORY_MB, loadUserConfig } from "./user-config";
 import { DevhqError } from "../ui";
 
@@ -54,8 +54,47 @@ export function parseMeminfo(text: string): { freeMb: number; totalMb: number } 
   return freeMb === null || totalMb === null ? null : { freeMb, totalMb };
 }
 
-/** Every process's resident memory from /proc, with the devhq service it is; [] without /proc. */
+/** Available and total memory from macOS `vm_stat` output + total bytes, in MB; null when unparseable. */
+export function parseVmStat(text: string, totalBytes: number): { freeMb: number; totalMb: number } | null {
+  const pageMatch = /page size of (\d+) bytes/.exec(text);
+  if (!pageMatch) return null;
+  const pageSize = Number(pageMatch[1]);
+  const pages = (label: string) => {
+    const m = new RegExp(`^${label}:\\s+(\\d+)\\.?$`, "m").exec(text);
+    return m ? Number(m[1]) : 0;
+  };
+  const free = pages("Pages free");
+  const inactive = pages("Pages inactive");
+  const speculative = pages("Pages speculative");
+  if (free === 0 && inactive === 0 && speculative === 0) return null;
+  const totalMb = Math.floor(totalBytes / (1024 * 1024));
+  const freeMb = Math.min(totalMb, Math.floor(((free + inactive + speculative) * pageSize) / (1024 * 1024)));
+  return { freeMb, totalMb };
+}
+
+function readDarwinMemory(): { freeMb: number; totalMb: number } | null {
+  const r = Bun.spawnSync(["vm_stat"]);
+  if (r.exitCode !== 0) return null;
+  return parseVmStat(r.stdout.toString(), totalmem());
+}
+
+function readDarwinMemoryUsers(): MemoryUser[] {
+  const r = Bun.spawnSync(["ps", "-w", "-w", "-a", "-x", "-o", "pid=,rss=,ucomm="]);
+  if (r.exitCode !== 0) return [];
+  const users: MemoryUser[] = [];
+  for (const line of r.stdout.toString().split("\n")) {
+    const m = /^\s*(\d+)\s+(\d+)\s+(.+)$/.exec(line);
+    if (!m) continue;
+    const rssKb = Number(m[2]);
+    if (rssKb <= 0) continue;
+    users.push({ pid: Number(m[1]), name: basename(m[3].trim()), rssMb: Math.round(rssKb / 1024), service: null });
+  }
+  return users;
+}
+
+/** Every process's resident memory from /proc (or `ps` on macOS), with the devhq service it is; [] if unreadable. */
 export function readMemoryUsers(procDir = "/proc"): MemoryUser[] {
+  if (procDir === "/proc" && process.platform === "darwin") return readDarwinMemoryUsers();
   let entries: string[];
   try {
     entries = readdirSync(procDir).filter((e) => /^\d+$/.test(e));
@@ -155,11 +194,16 @@ export function memoryGate(machine: string | null = null, o: { procDir?: string;
   const procDir = o.procDir ?? "/proc";
   let reading: { freeMb: number; totalMb: number } | null = null;
   let unreadable: string | undefined;
-  try {
-    reading = parseMeminfo(readFileSync(join(procDir, "meminfo"), "utf8"));
-    if (!reading) unreadable = `${join(procDir, "meminfo")} has no MemAvailable.`;
-  } catch {
-    unreadable = `devhq couldn't read ${join(procDir, "meminfo")}${process.platform === "linux" ? "" : " (it reads Linux's)"}.`;
+  if (o.procDir === undefined && process.platform === "darwin") {
+    reading = readDarwinMemory();
+    if (!reading) unreadable = "devhq couldn't read free memory from vm_stat.";
+  } else {
+    try {
+      reading = parseMeminfo(readFileSync(join(procDir, "meminfo"), "utf8"));
+      if (!reading) unreadable = `${join(procDir, "meminfo")} has no MemAvailable.`;
+    } catch {
+      unreadable = `devhq couldn't read ${join(procDir, "meminfo")}${process.platform === "linux" ? "" : " (it reads Linux's)"}.`;
+    }
   }
   // Only a refusal says what is using memory, so the processes are read only then.
   const low = reading !== null && thresholdMb > 0 && reading.freeMb < thresholdMb;

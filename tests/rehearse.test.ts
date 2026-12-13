@@ -136,15 +136,30 @@ describe("readUntouched", () => {
     setDbPath(path);
     try {
       getDb();
-      // A process's locks on a file, as the kernel lists them: closing any descriptor on it would drop them all.
+      // A process's POSIX fcntl locks on a file: closing any descriptor on it would drop them all.
+      // Linux exposes the lock table in /proc/locks; on macOS, a child probing with non-blocking
+      // fcntl.lockf(LOCK_EX | LOCK_NB) fails with BlockingIOError iff our lock is still held.
       const { ino } = statSync(path);
-      const holdsLock = () =>
-        readFileSync("/proc/locks", "utf8")
-          .split("\n")
-          .some((line) => {
-            const [, , , , pid, file] = line.trim().split(/\s+/);
-            return pid === String(process.pid) && file?.endsWith(`:${ino}`);
-          });
+      const holdsLock = () => {
+        if (existsSync("/proc/locks")) {
+          return readFileSync("/proc/locks", "utf8")
+            .split("\n")
+            .some((line) => {
+              const [, , , , pid, file] = line.trim().split(/\s+/);
+              return pid === String(process.pid) && file?.endsWith(`:${ino}`);
+            });
+        }
+        const probe = spawnSync(
+          "python3",
+          [
+            "-c",
+            "import fcntl, os, sys\nfd = os.open(sys.argv[1], os.O_RDWR)\ntry:\n  fcntl.lockf(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n  print('free')\nexcept BlockingIOError:\n  print('locked')",
+            path,
+          ],
+          { encoding: "utf8" },
+        );
+        return probe.status === 0 && probe.stdout.trim() === "locked";
+      };
       expect(holdsLock()).toBe(true);
       expect(readUntouched(path, (db) => appliedVersionsOf(db).at(-1))).toBe(LATEST);
       expect(holdsLock()).toBe(true);

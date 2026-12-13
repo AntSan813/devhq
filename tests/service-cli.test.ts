@@ -3,7 +3,7 @@
  * a failure exits non-zero, and nothing waits on a terminal.
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, realpathSync, writeFileSync } from "fs";
+import { appendFileSync, mkdirSync, realpathSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
 import { setupE2E, stripAnsi } from "./e2e-helpers";
 import { cleanupTmpDirs, freePort, PORT_SERVER, tmpDir } from "./helpers";
@@ -178,7 +178,7 @@ describe("svc logs", () => {
     TIMEOUT,
   );
 
-  test.skipIf(!existsSync("/usr/bin/script"))(
+  test.skipIf(!Bun.which("python3"))(
     "on a terminal: the service's colours are kept, and -f follows until it is interrupted",
     async () => {
       const e2e = setupE2E();
@@ -186,12 +186,25 @@ describe("svc logs", () => {
       try {
         expect(e2e.run(["svc", "start"], { cwd: dir }).status).toBe(0);
         const entry = resolve(import.meta.dir, "..", "src", "index.ts");
-        // script(1) gives the command a terminal of its own (BSD/macOS vs util-linux flags).
-        const scriptArgv =
-          process.platform === "darwin"
-            ? ["script", "-Fq", "/dev/null", process.execPath, "run", entry, "svc", "logs", "talker", "-f"]
-            : ["script", "-qfec", `${process.execPath} run ${entry} svc logs talker -f`, "/dev/null"];
-        const tty = Bun.spawn(scriptArgv, {
+        // Allocate a real PTY via Python's stdlib pty module so stdout is a TTY on both Linux and
+        // macOS without BSD vs util-linux script(1) flag/buffering differences, forwarding SIGTERM.
+        const ptyRunner = [
+          "import os, pty, select, signal, subprocess, sys",
+          "master, slave = pty.openpty()",
+          "p = subprocess.Popen(sys.argv[1:], stdin=slave, stdout=slave, stderr=slave, close_fds=True)",
+          "os.close(slave)",
+          "signal.signal(signal.SIGTERM, lambda *_: p.terminate())",
+          "while True:",
+          "  r, _, _ = select.select([master], [], [], 0.1)",
+          "  if r:",
+          "    try: data = os.read(master, 4096)",
+          "    except OSError: break",
+          "    if not data: break",
+          "    os.write(1, data)",
+          "  elif p.poll() is not None: break",
+          "os.close(master)",
+        ].join("\n");
+        const tty = Bun.spawn(["python3", "-c", ptyRunner, process.execPath, "run", entry, "svc", "logs", "talker", "-f"], {
           cwd: dir,
           env: { ...process.env, HOME: e2e.home, DEVHQ_HOME: e2e.home },
           stdout: "pipe",

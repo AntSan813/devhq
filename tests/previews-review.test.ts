@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "child_process";
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import { cleanupTmpDirs, tmpDir } from "./helpers";
 import {
@@ -161,7 +161,11 @@ function standinCaddy(home: string): { path: string; args: string; env: string }
   mkdirSync(bin, { recursive: true });
   const args = join(home, "caddy-args");
   const env = join(home, "caddy-env");
-  writeFileSync(join(bin, "caddy"), `#!/bin/sh\nprintf '%s\\n' "$@" > ${JSON.stringify(args)}\nenv > ${JSON.stringify(env)}\nexit 0\n`, { mode: 0o755 });
+  writeFileSync(
+    join(bin, "caddy"),
+    `#!/bin/sh\nprintf '%s\\n' "$@" > ${JSON.stringify(args + ".tmp")} && mv ${JSON.stringify(args + ".tmp")} ${JSON.stringify(args)}\nenv > ${JSON.stringify(env + ".tmp")} && mv ${JSON.stringify(env + ".tmp")} ${JSON.stringify(env)}\nexit 0\n`,
+    { mode: 0o755 },
+  );
   return { path: `${bin}:${process.env.PATH}`, args, env };
 }
 
@@ -670,7 +674,7 @@ describe("review #8: caddy.env as Caddy reads it", () => {
     }
   });
 
-  test("devhq daemon start keeps Caddy's log to you alone, and Caddy reads the token from caddy.env, not devhq's environment", () => {
+  test("devhq daemon start keeps Caddy's log to you alone, and Caddy reads the token from caddy.env, not devhq's environment", async () => {
     const e = setupE2E();
     const caddy = standinCaddy(e.home);
     mkdirSync(join(e.home, ".devhq"), { recursive: true });
@@ -678,6 +682,9 @@ describe("review #8: caddy.env as Caddy reads it", () => {
     const r = e.run(["daemon", "start"], { env: { PATH: caddy.path, CLOUDFLARE_API_TOKEN: "from-the-shell" } });
     expect(r.status).toBe(0);
     expect(statSync(join(e.home, ".devhq", "caddy.log")).mode & 0o777).toBe(0o600);
+    // The stand-in caddy runs detached; wait briefly until it finishes writing both files atomically.
+    const deadline = Date.now() + 3_000;
+    while (Date.now() < deadline && (!existsSync(caddy.args) || !existsSync(caddy.env))) await Bun.sleep(20);
     expect(readFileSync(caddy.args, "utf8")).toContain("--envfile");
     expect(readFileSync(caddy.env, "utf8")).not.toContain("from-the-shell");
   });

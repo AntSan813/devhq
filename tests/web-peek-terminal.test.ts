@@ -370,7 +370,8 @@ describe("the Ticket page's live terminal: it connects by itself to watch, and s
       pages.push(peek);
       peek.typeHere();
       await peek.fontLoaded();
-      expect(await eventually(() => size() === "120x40")).toBe(true);
+      // Wait for Peek's hold to finish attaching (both its resize in hc and its own run.typed event).
+      expect(await eventually(() => size() === "120x40" && typedEvents() === 1)).toBe(true);
       const typedBefore = typedEvents();
 
       const { html } = await ticketPane(host);

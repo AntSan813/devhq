@@ -753,7 +753,15 @@ export async function waitForHealth(ctx: ServiceContext, name: string, timeoutMs
       return { ...base, ok: true, detail: "running", note: "it runs, but declares no health check, so devhq can't wait for it to serve: add health: to devhq.yaml" };
     }
     if (!st.running) {
-      return { ...base, ok: false, detail: st.exit ? `${exitPhrase(st.exit)}` : "isn't running", logTail: logTail(st.logFile) };
+      // The wrapper writes `.exit` a moment after the service process exits (just as in startServices).
+      const exit = st.exit ?? (readServiceProcess(ctx.wsDir, name) ? await exitRecordOf(st.logFile) : null);
+      return {
+        ...base,
+        state: exit ? "exited" : base.state,
+        ok: false,
+        detail: exit ? `${exitPhrase(exit)}` : "isn't running",
+        logTail: logTail(st.logFile),
+      };
     }
     if (now < deadline) {
       await new Promise((r) => setTimeout(r, Math.min(interval, deadline - now)));

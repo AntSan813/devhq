@@ -101,9 +101,33 @@ const expandConfiguredRoot = (entry: string, home: string): string => {
 /** A folder at or above the home folder (`~`, `/home`, `/`): too broad to be a root. */
 const coversHome = (dir: string, home: string) => dir === "/" || home === dir || home.startsWith(`${dir}/`);
 
+const realOrNull = (p: string): string | null => {
+  try {
+    return realpathSync(p);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Whether `dir` (and, when it exists on disk, its canonical symlink target) is
+ * an absolute path narrower than both lexical and canonical `home`. Prevents a
+ * symlink root like `~/link -> /` or `/proc/self/root` from widening preview scope.
+ */
+function isSafeRoot(dir: string, resolvedHome: string, realHome: string): boolean {
+  if (!isAbsolute(dir)) return false;
+  const resolved = resolve(dir);
+  if (coversHome(resolved, resolvedHome) || coversHome(resolved, realHome)) return false;
+  const real = realOrNull(resolved);
+  if (real !== null && (coversHome(real, resolvedHome) || coversHome(real, realHome))) return false;
+  return true;
+}
+
 /** The roots and checkouts the registry and live sessions allow right now. */
 export function filePreviewContext(sessions: readonly PreviewSession[], hubCwd = process.cwd()): FilePreviewContext {
   const home = homeDir();
+  const resolvedHome = resolve(home);
+  const realHome = realOrNull(resolvedHome) ?? resolvedHome;
   const projectRepos = Object.values(listProjects()).map((p) => p.repo);
   const workspaces = listWorkspaces().filter((w) => w.machine === null);
   const wsPaths = workspaces.flatMap((w) => {
@@ -116,7 +140,7 @@ export function filePreviewContext(sessions: readonly PreviewSession[], hubCwd =
   const sessionFolders = sessions.filter((s) => s.isHome === true && s.folder).map((s) => s.folder);
   const configuredRoots = loadUserConfig()
     .preview_roots.map((entry) => expandConfiguredRoot(entry, home))
-    .filter((d) => isAbsolute(d) && !coversHome(resolve(d), home))
+    .filter((d) => isSafeRoot(d, resolvedHome, realHome))
     .map((d) => resolve(d));
   const roots = [
     ...projectRepos,
@@ -124,7 +148,7 @@ export function filePreviewContext(sessions: readonly PreviewSession[], hubCwd =
     ...sessionFolders,
     feedbackRootDir(),
     ...configuredRoots,
-  ].filter((d) => isAbsolute(d) && !coversHome(resolve(d), home));
+  ].filter((d) => isSafeRoot(d, resolvedHome, realHome));
   return {
     home,
     roots: [...new Set(roots.map((d) => resolve(d)))],
@@ -183,14 +207,6 @@ const exists = (p: string): boolean => {
     return true;
   } catch {
     return false;
-  }
-};
-
-const realOrNull = (p: string): string | null => {
-  try {
-    return realpathSync(p);
-  } catch {
-    return null;
   }
 };
 
@@ -270,8 +286,13 @@ export function locatePreviewFile(req: FilePreviewRequest, ctx: FilePreviewConte
   const target = resolveTarget(req, ctx);
   if (typeof target !== "string") return target;
   if (isSecretPath(target)) return SECRET();
-  const realRoots = ctx.roots.map(realOrNull).filter((r): r is string => r !== null);
-  if (![...ctx.roots, ...realRoots].some((r) => within(target, r))) return OUTSIDE();
+  const resolvedHome = resolve(ctx.home);
+  const realHome = realOrNull(resolvedHome) ?? resolvedHome;
+  const safeRoots = ctx.roots.filter((r) => isSafeRoot(r, resolvedHome, realHome)).map((r) => resolve(r));
+  const realRoots = safeRoots
+    .map(realOrNull)
+    .filter((r): r is string => r !== null && !coversHome(r, resolvedHome) && !coversHome(r, realHome));
+  if (![...safeRoots, ...realRoots].some((r) => within(target, r))) return OUTSIDE();
 
   const real = realOrNull(target);
   if (real === null) return fail(404, "NOT_FOUND", `${req.path} does not exist (it may have been moved or deleted).`);

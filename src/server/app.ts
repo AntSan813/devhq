@@ -4,6 +4,7 @@ import {
   checkUpgrade,
   currentPairingMode,
   currentServedHosts,
+  DEVICE_COOKIE,
   deviceCookie,
   isLoopbackRequest,
   PAIR_PATH,
@@ -97,7 +98,23 @@ async function terminalUpgrade(req: Request, peer: string, ctx: GuardContext, we
   const h = await holdable(web(), target);
   if (!h.ok) return new Response(h.why, { status: h.status });
   if (verdict.device) markDeviceSeen(verdict.device.id);
-  const opened = upgrade({ kind: "terminal", web: web(), target, backend: h.backend, ref: h.ref, who: h.who, device: verdict.device, attachment: null, holding: false, closed: false });
+  const deviceToken = verdict.device ? (new Bun.CookieMap(req.headers.get("cookie") ?? "").get(DEVICE_COOKIE) ?? null) : null;
+  const checkDevice = verdict.device
+    ? () => deviceToken !== null && ctx.findDevice(deviceToken)?.id === verdict.device!.id
+    : undefined;
+  const opened = upgrade({
+    kind: "terminal",
+    web: web(),
+    target,
+    backend: h.backend,
+    ref: h.ref,
+    who: h.who,
+    device: verdict.device,
+    checkDevice,
+    attachment: null,
+    holding: false,
+    closed: false,
+  });
   return opened ? undefined : new Response("Expected a WebSocket upgrade.", { status: 426 });
 }
 

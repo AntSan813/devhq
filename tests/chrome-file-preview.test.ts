@@ -250,12 +250,29 @@ describe("readFilePreview (core)", () => {
       expect(builtDefault.repos).toContain(repo);
 
       // Opt-in preview_roots in config.yaml expands ~/... and still rejects ~ or /.
-      write(join(home, ".devhq", "config.yaml"), "preview_roots:\n  - ~/notes\n  - ~\n  - /\n");
+      symlinkSync("/", join(home, "rootlink"));
+      symlinkSync(home, join(home, "homelink"));
+      const externalNotes = tmpDir();
+      write(join(externalNotes, "ok.md"), "# allowed symlink\n");
+      symlinkSync(externalNotes, join(home, "noteslink"));
+      write(join(home, ".devhq", "config.yaml"), "preview_roots:\n  - ~/notes\n  - ~\n  - /\n  - ~/rootlink\n  - ~/homelink\n  - ~/noteslink\n");
       setUserConfigPath(join(home, ".devhq", "config.yaml"));
       const builtOptIn = filePreviewContext([], home);
       expect(builtOptIn.roots).toContain(join(home, "notes"));
+      expect(builtOptIn.roots).toContain(join(home, "noteslink"));
       expect(builtOptIn.roots).not.toContain(home);
       expect(builtOptIn.roots).not.toContain("/");
+      expect(builtOptIn.roots).not.toContain(join(home, "rootlink"));
+      expect(builtOptIn.roots).not.toContain(join(home, "homelink"));
+
+      // Direct locate/read must also refuse a symlink-to-/ or symlink-to-HOME root (including /proc/self/root on Linux).
+      const poisonedRoots = [join(home, "rootlink"), join(home, "homelink"), ...(process.platform === "linux" ? ["/proc/self/root"] : [])];
+      const poisonedCtx = context({ roots: poisonedRoots });
+      expect(readFilePreview({ path: "/etc/hosts" }, poisonedCtx)).toMatchObject({ ok: false, status: 403, code: "OUTSIDE_ROOTS" });
+      expect(readFilePreview({ path: join(home, "rootlink", "etc", "hosts") }, poisonedCtx)).toMatchObject({ ok: false, status: 403, code: "OUTSIDE_ROOTS" });
+      expect(readFilePreview({ path: join(outside, "notes.txt") }, poisonedCtx)).toMatchObject({ ok: false, status: 403, code: "OUTSIDE_ROOTS" });
+      // Narrow symlinked opt-in root still previews cleanly.
+      expect(readFilePreview({ path: join(home, "noteslink", "ok.md") }, builtOptIn)).toMatchObject({ ok: true, kind: "text" });
     } finally {
       resetUserConfigPath();
       resetDbPath();

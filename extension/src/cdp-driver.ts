@@ -890,12 +890,13 @@ export class CdpDriver {
           const a = await this.approach(action.target, ctx, false);
           node = a.node;
           summary = a.summary;
-          await ctx.step(this.call("focus", node));
+          unwrap(await ctx.step(this.call<true | PageRefusal>("preparePress", node, true, action.key, action.modifiers)));
         } else {
           const focused = await ctx.step(this.callForNode("focused"));
           if (focused && typeof focused !== "string") {
             node = focused;
             summary = { ref: await ctx.step(this.refOf(focused)), ...(await ctx.step(this.call<TargetSummary>("summary", focused))) };
+            unwrap(await ctx.step(this.call<true | PageRefusal>("preparePress", node, false, action.key, action.modifiers)));
           }
         }
         const pageRoot = node ? await ctx.step(this.call<boolean>("isPageRoot", node)) : true;

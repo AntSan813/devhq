@@ -124,6 +124,24 @@ export function findDevice(token: string): Device | null {
     .get(hashSecret(token)) as Device | null;
 }
 
+/** The unrevoked device with `id`, or null. Changes nothing. */
+export function findActiveDeviceById(id: number): Device | null {
+  return getDb()
+    .query(`SELECT ${DEVICE_COLUMNS} FROM devices WHERE id = ? AND revoked_at IS NULL`)
+    .get(id) as Device | null;
+}
+
+type DeviceRevokedListener = (deviceId: number) => void;
+const revokedListeners = new Set<DeviceRevokedListener>();
+
+/** Subscribe to in-process device revocations (returns an unsubscribe function). */
+export function onDeviceRevoked(listener: DeviceRevokedListener): () => void {
+  revokedListeners.add(listener);
+  return () => {
+    revokedListeners.delete(listener);
+  };
+}
+
 /** Record that a device just made a change. */
 export function markDeviceSeen(id: number, now = Date.now()): void {
   getDb().run("UPDATE devices SET last_seen_at = ? WHERE id = ?", [now, id]);
@@ -140,7 +158,7 @@ export function listDevices(): Device[] {
  */
 export function revokeDevice(id: number, now = Date.now()): { device: Device; alreadyRevoked: boolean } {
   const db = getDb();
-  return db.transaction(() => {
+  const result = db.transaction(() => {
     const before = db.query(`SELECT ${DEVICE_COLUMNS} FROM devices WHERE id = ?`).get(id) as Device | null;
     if (!before) {
       throw new DevhqError(`No device with id ${id}.`, "DEVICE_NOT_FOUND", {
@@ -153,4 +171,14 @@ export function revokeDevice(id: number, now = Date.now()): { device: Device; al
       .get(now, id) as Device;
     return { device, alreadyRevoked: false };
   }).immediate();
+  if (!result.alreadyRevoked) {
+    for (const listener of [...revokedListeners]) {
+      try {
+        listener(result.device.id);
+      } catch {
+        // One listener failing must not prevent disconnecting other active sockets.
+      }
+    }
+  }
+  return result;
 }

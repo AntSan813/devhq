@@ -7,9 +7,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { join } from "path";
 import { ensureChromeToken, pinChromeOrigin } from "../src/core/chrome-token";
-import { createPairingCode, findDevice, redeemPairingCode } from "../src/core/devices";
+import { createPairingCode, findDevice, redeemPairingCode, revokeDevice } from "../src/core/devices";
 import { hcTerminal } from "../src/core/agents/terminal-hc";
-import { setDbPath, resetDbPath } from "../src/core/db";
+import { getDb, setDbPath, resetDbPath } from "../src/core/db";
 import { eventsSince } from "../src/core/ledger/events";
 import { createRun } from "../src/core/ledger/runs";
 import { setLogPath, resetLogPath } from "../src/core/logger";
@@ -21,7 +21,7 @@ import { handleRequest } from "../src/server/app";
 import { checkUpgrade, DEVICE_COOKIE, isOwnOrigin, type GuardContext, type ServedHosts } from "../src/server/guard";
 import { webContext, type WebContext } from "../src/web/context";
 import { regionsNow } from "../src/web/routes";
-import { holdAsk, terminalPath } from "../src/web/terminal-socket";
+import { holdAsk, terminalPath, terminalSocketHandler, type TerminalSocket } from "../src/web/terminal-socket";
 import { cleanupTmpDirs, tmpDir } from "./helpers";
 import { keyFrame } from "./peek-page";
 import { eventually, makeStandins, type Standins } from "./standins";
@@ -426,5 +426,104 @@ describe("a held terminal over a real socket", () => {
       if (savedHome === undefined) delete process.env.DEVHQ_HOME;
       else process.env.DEVHQ_HOME = savedHome;
     }
+  });
+
+  test("revoking a paired device immediately disconnects its open terminal WebSocket and blocks passKeys", async () => {
+    const { code } = createPairingCode();
+    const paired = redeemPairingCode(code, "laptop");
+    if (!paired.ok) throw new Error("pairing failed");
+
+    // 1. Live server test: paired device connects via WebSocket (non-loopback via x-forwarded-for),
+    // types before revocation, then device is revoked in-process -> socket closes and further keys never reach hc.
+    const server = startServer(0, "127.0.0.1", () => web);
+    const host = `127.0.0.1:${server.port}`;
+    try {
+      const ws = new WebSocket(`ws://${host}${terminalPath("t1")}`, {
+        headers: {
+          origin: `http://${host}`,
+          cookie: `${DEVICE_COOKIE}=${paired.token}`,
+          "x-forwarded-for": "192.168.0.20",
+        },
+      } as unknown as string[]);
+      const notes: Record<string, unknown>[] = [];
+      let closeCode: number | null = null;
+      ws.onmessage = (e) => {
+        if (typeof e.data === "string") notes.push(JSON.parse(e.data));
+      };
+      ws.onclose = (e) => {
+        closeCode = e.code;
+      };
+      await new Promise((resolve, reject) => ((ws.onopen = resolve), (ws.onerror = reject)));
+      ws.send(JSON.stringify({ type: "hold", cols: 80, rows: 24 }));
+      expect(await eventually(() => notes.some((n) => n.kind === "attached"))).toBe(true);
+      ws.send(keyFrame(1, "before\r"));
+      expect(await eventually(() => standins.calls("hc").some((c) => c.typed === "before\r"))).toBe(true);
+
+      revokeDevice(paired.device.id);
+      expect(await eventually(() => closeCode !== null)).toBe(true);
+      expect(closeCode).toBe(1008);
+      expect(notes.some((n) => n.kind === "refused")).toBe(true);
+      try {
+        ws.send(keyFrame(1, "after\r"));
+      } catch {
+        // Already closed on client side.
+      }
+      await Bun.sleep(150);
+      expect(standins.calls("hc").some((c) => c.typed === "after\r")).toBe(false);
+    } finally {
+      server.stop(true);
+    }
+
+    // 2. Out-of-process revocation test (e.g. `devhq pair --revoke <id>` writing SQLite directly):
+    // even without firing in-process callbacks, an incoming key frame is refused before passKeys.
+    const { code: code2 } = createPairingCode();
+    const paired2 = redeemPairingCode(code2, "phone");
+    if (!paired2.ok) throw new Error("pairing failed");
+    const passed: Uint8Array[] = [];
+    let detached = false;
+    const sentText: string[] = [];
+    let closedWith: number | null = null;
+    const data: TerminalSocket = {
+      web,
+      target: "t1",
+      backend: "hc",
+      ref: { machine: null, id: "t1" },
+      who: { harness: "claude", ticketId: null, runId: null, project: null, workspaceUid: null },
+      device: paired2.device,
+      attachment: {
+        passKeys: (_stream, bytes) => passed.push(bytes),
+        resize: () => {},
+        focus: () => {},
+        credit: () => {},
+        detach: () => {
+          detached = true;
+        },
+      },
+      holding: true,
+      closed: false,
+    };
+    const fakeWs = {
+      data,
+      readyState: 1,
+      sendText: (t: string) => sentText.push(t),
+      sendBinary: () => {},
+      close: (c: number) => {
+        closedWith = c;
+      },
+    } as unknown as Parameters<NonNullable<typeof terminalSocketHandler.message>>[0];
+
+    // Before revocation: key reaches passKeys.
+    terminalSocketHandler.message!(fakeWs, Buffer.from(keyFrame(1, "ok")));
+    expect(passed).toHaveLength(1);
+
+    // Simulate out-of-process CLI revocation directly in SQLite.
+    getDb().run("UPDATE devices SET revoked_at = ? WHERE id = ?", [Date.now(), paired2.device.id]);
+
+    // After revocation: passKeys must NOT be called, attachment detached, socket closed with 1008.
+    terminalSocketHandler.message!(fakeWs, Buffer.from(keyFrame(1, "blocked")));
+    expect(passed).toHaveLength(1);
+    expect(detached).toBe(true);
+    expect(closedWith).toBe(1008);
+    expect(sentText.some((t) => JSON.parse(t).kind === "refused")).toBe(true);
   });
 });

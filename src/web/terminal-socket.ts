@@ -34,7 +34,7 @@ import { readU32 } from "../core/agents/hc-wire";
 import { hcAddress } from "../core/agents/terminal-hc";
 import { PROJECT_LABEL, type TerminalRef } from "../core/agents/terminal";
 import { readChromeToken, readPinnedChromeOrigin, readPinnedChromeOriginStamp, tokensEqual } from "../core/chrome-token";
-import type { Device } from "../core/devices";
+import { findActiveDeviceById, onDeviceRevoked, type Device } from "../core/devices";
 import { readFacts } from "../core/facts";
 import type { HarnessId } from "../core/harness-id";
 import type { TerminalBackend } from "../core/ledger/runs";
@@ -63,6 +63,12 @@ export interface TerminalSocket {
   /** For the logbook's line (T9): whose session it is. */
   who: { harness: HarnessId | "shell"; ticketId: number | null; runId: number | null; project: string | null; workspaceUid: string | null };
   device: Device | null;
+  /** Re-verifies that `device` has not been revoked since the socket upgraded. */
+  checkDevice?: () => boolean;
+  /** Unregisters this socket from the in-process paired-device revocation watcher. */
+  unregisterDevice?: (() => void) | null;
+  /** Last timestamp (ms) the output path checked paired-device status for out-of-process CLI revocations. */
+  lastDeviceCheckAt?: number;
   attachment: Attachment | null;
   /** The page asked to hold: a socket holds its terminal once, so a second ask while the first attaches starts nothing. */
   holding: boolean;
@@ -110,11 +116,65 @@ function revokeChromeTerminal(ws: ServerWebSocket<TerminalSocket>, reason: strin
   }
   s.unregisterChrome?.();
   s.unregisterChrome = null;
+  s.unregisterDevice?.();
+  s.unregisterDevice = null;
   s.attachment?.detach();
   s.attachment = null;
   json(ws, { kind: "refused", why: `Chrome terminal revoked (${reason}).` });
   ws.close(1008, reason);
 }
+
+const activeDeviceSockets = new Map<number, Set<ServerWebSocket<TerminalSocket>>>();
+const DEVICE_OUTPUT_RECHECK_MS = 100;
+
+function isPairedDeviceAuthorized(s: TerminalSocket): boolean {
+  if (!s.device) return true;
+  if (s.checkDevice) return s.checkDevice();
+  return findActiveDeviceById(s.device.id) !== null;
+}
+
+function revokePairedDeviceTerminal(ws: ServerWebSocket<TerminalSocket>, reason = "device revoked"): void {
+  const s = ws.data;
+  if (s.closed) return;
+  s.closed = true;
+  if (s.authTimer) {
+    clearTimeout(s.authTimer);
+    s.authTimer = null;
+  }
+  s.unregisterChrome?.();
+  s.unregisterChrome = null;
+  s.unregisterDevice?.();
+  s.unregisterDevice = null;
+  s.attachment?.detach();
+  s.attachment = null;
+  json(ws, { kind: "refused", why: "This paired device has been revoked." });
+  ws.close(1008, reason);
+}
+
+function trackPairedDeviceSocket(ws: ServerWebSocket<TerminalSocket>): void {
+  const deviceId = ws.data.device?.id;
+  if (deviceId === undefined) return;
+  let sockets = activeDeviceSockets.get(deviceId);
+  if (!sockets) {
+    sockets = new Set();
+    activeDeviceSockets.set(deviceId, sockets);
+  }
+  sockets.add(ws);
+  ws.data.unregisterDevice = () => {
+    const group = activeDeviceSockets.get(deviceId);
+    if (!group) return;
+    group.delete(ws);
+    if (group.size === 0) activeDeviceSockets.delete(deviceId);
+  };
+}
+
+onDeviceRevoked((deviceId) => {
+  const sockets = activeDeviceSockets.get(deviceId);
+  if (!sockets) return;
+  for (const ws of [...sockets]) {
+    revokePairedDeviceTerminal(ws, "device revoked");
+  }
+});
 
 /** Why a session can't be held, as T8 says it; null when it can. */
 export function cannotHold(web: WebContext, s: Session | null, machine: string): string | null {
@@ -248,16 +308,34 @@ async function hold(ws: ServerWebSocket<TerminalSocket>, msg: Record<string, unk
   try {
     const attachment = await backend.attach(s.ref, ask, {
       output(stream, bytes) {
+        if (s.device) {
+          const now = Date.now();
+          if (now - (s.lastDeviceCheckAt ?? 0) >= DEVICE_OUTPUT_RECHECK_MS) {
+            s.lastDeviceCheckAt = now;
+            if (!isPairedDeviceAuthorized(s)) {
+              revokePairedDeviceTerminal(ws);
+              return;
+            }
+          }
+        }
         if (ws.readyState === 1) ws.sendBinary(bytes);
         // A page that went before its bytes did: they are taken in all the same, so the stream never stalls on it.
         else s.attachment?.credit(stream, bytes.length);
       },
       note(n) {
+        if (s.device && !isPairedDeviceAuthorized(s)) {
+          revokePairedDeviceTerminal(ws);
+          return;
+        }
         json(ws, n);
         if (n.kind === "ended") ws.close(1000, "the session ended");
       },
     });
-    if (s.closed) return attachment.detach();
+    if (s.closed || !isPairedDeviceAuthorized(s)) {
+      attachment.detach();
+      if (!s.closed) revokePairedDeviceTerminal(ws);
+      return;
+    }
     s.attachment = attachment;
     // A watch takes nothing as it attaches: his line in the logbook waits for him to take it (taking).
     if (!s.watching) recordHold(s);
@@ -280,6 +358,9 @@ function fromPage(ws: ServerWebSocket<TerminalSocket>, raw: string | Buffer): vo
   try {
     const s = ws.data;
     if (s.closed) return;
+    if (s.device && !isPairedDeviceAuthorized(s)) {
+      return void revokePairedDeviceTerminal(ws);
+    }
     if (s.holding && s.requireToken !== undefined) {
       const revoked = checkChromeTerminalCredentials(s);
       if (revoked) return void revokeChromeTerminal(ws, revoked);
@@ -365,6 +446,13 @@ export const terminalSocketHandler: WebSocketHandler<TerminalSocket> = {
   idleTimeout: 960,
   open(ws) {
     const s = ws.data;
+    if (s.device) {
+      if (!isPairedDeviceAuthorized(s)) {
+        revokePairedDeviceTerminal(ws);
+        return;
+      }
+      trackPairedDeviceSocket(ws);
+    }
     if (s.requireToken !== undefined) {
       s.authTimer = setTimeout(() => {
         if (!s.holding && !s.closed) {
@@ -383,6 +471,8 @@ export const terminalSocketHandler: WebSocketHandler<TerminalSocket> = {
     }
     s.unregisterChrome?.();
     s.unregisterChrome = null;
+    s.unregisterDevice?.();
+    s.unregisterDevice = null;
     s.closed = true;
     s.attachment?.detach();
     s.attachment = null;

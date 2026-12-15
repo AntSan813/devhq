@@ -1,6 +1,6 @@
 import { existsSync } from "fs";
 import { loadConfig, findProjectRoot, resetConfigCache } from "../core/config";
-import { fetchOrigin, uncommittedCount } from "../core/git";
+import { CHECKOUT_TIMEOUT_MS, fetchOrigin, gitSync, uncommittedCount } from "../core/git";
 import { confirm } from "../core/prompt";
 import { loadRegistry } from "../core/registry";
 import { lookupProject } from "../core/project-picker";
@@ -77,7 +77,7 @@ export async function run(args: string[]) {
   s1.done();
 
   const updateBase = step(`Updating local ${bold(baseBranch)}`);
-  const pullResult = gitRaw(`merge --ff-only origin/${baseBranch}`, projectRoot);
+  const pullResult = fastForwardBaseBranch(projectRoot, baseBranch);
   if (pullResult.ok) {
     updateBase.done();
   } else {
@@ -189,11 +189,11 @@ export async function run(args: string[]) {
   log();
 }
 
-function gitRaw(args: string, cwd: string): { ok: boolean; output: string } {
-  const result = Bun.spawnSync(["bash", "-c", `git ${args}`], {
-    cwd,
-    env: process.env,
-  });
-  const output = result.stdout.toString() + result.stderr.toString();
-  return { ok: result.exitCode === 0, output: output.trim() };
+/**
+ * Fast-forward the main checkout to `origin/<baseBranch>` without invoking a shell,
+ * so arbitrary branch names (including shell metacharacters) are passed as literal arguments.
+ */
+export function fastForwardBaseBranch(cwd: string, baseBranch: string): { ok: boolean; output: string } {
+  const result = gitSync(cwd, ["merge", "--ff-only", `origin/${baseBranch}`], { timeoutMs: CHECKOUT_TIMEOUT_MS });
+  return { ok: result.ok, output: `${result.stdout}${result.stderr}`.trim() };
 }

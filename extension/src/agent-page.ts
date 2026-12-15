@@ -11,7 +11,7 @@
  * the page refuses comes back as a `PageRefusal` value, never a throw, so the
  * driver can read its code.
  */
-import type { ScrollDirection } from "../../src/core/chrome-actions";
+import type { KeyModifier, ScrollDirection } from "../../src/core/chrome-actions";
 import type { DiagnosticsClear, PageDiagnostics } from "../../src/core/chrome-diagnostics";
 import type { DomInteractiveElement, DomSnapshot, ElementRect } from "../../src/core/chrome-protocol";
 import { createAgentOverlay, type Point } from "./agent-overlay";
@@ -282,6 +282,8 @@ export interface AgentPage {
   approach(el: Element, at: Point | null, name: string, click: boolean): Approach | PageRefusal;
   /** Focus a field to type into, selecting its contents when it is to be cleared. */
   prepareTyping(el: Element, clear: boolean): { clearing: boolean } | PageRefusal;
+  /** Refuse payment-card input on `browser_press`, and focus an explicit target only once allowed. */
+  preparePress(el: Element, shouldFocus: boolean, key: string, modifiers: readonly KeyModifier[]): true | PageRefusal;
   /** Fire `change` once typing ends, as a field the person typed into and left would. */
   commitTyping(el: Element): void;
   focus(el: Element): void;
@@ -386,6 +388,18 @@ export function createAgentPage(doc: Document, win: Window, onStop: () => void):
         else selectContents(el, true);
       }
       return { clearing: false };
+    },
+    preparePress(el, shouldFocus, key, modifiers) {
+      if (sensitiveFieldKind(el) === "payment") {
+        const safeEscape = !shouldFocus && (key === "Escape" || key === "Tab") && modifiers.every((m) => m === "Shift");
+        if (!safeEscape) {
+          return refuse("SENSITIVE_FIELD", "Refusing to enter input into a payment card field. Ask the user to enter card details themselves.");
+        }
+      }
+      if (shouldFocus && doc.activeElement !== el && typeof (el as HTMLElement).focus === "function") {
+        (el as HTMLElement).focus({ preventScroll: true });
+      }
+      return true;
     },
     commitTyping(el) {
       if (isTextField(el)) el.dispatchEvent(new Event("change", { bubbles: true }));

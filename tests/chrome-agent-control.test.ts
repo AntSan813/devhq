@@ -305,6 +305,7 @@ class FakeTab {
     isEditable: () => false,
     isPageRoot: () => false,
     prepareTyping: () => ({ clearing: false }),
+    preparePress: () => true,
     summary: () => ({ tag: "input", label: "Email", rect: { x: 0, y: 0, width: 10, height: 10 } }),
     query: (_el, selector: string) => (selector === "#save" ? "node-10" : selector === "[" ? "bad-selector" : null),
     elementAt: () => "node-11",
@@ -520,6 +521,14 @@ describe("CDP driver: trusted input, accessibility refs, screenshots, sanitized 
     tab.page.prepareTyping = () => ({ refused: { code: "SENSITIVE_FIELD", message: "Refusing to type into a payment card field." } });
     await expect(driver.act({ kind: "type", target: { ref: "e3" }, text: "4242", clear: false, submit: false }, "agent", signal)).rejects.toMatchObject({ code: "SENSITIVE_FIELD" });
     expect(tab.calls.some((c) => c.method === "Input.dispatchKeyEvent")).toBe(false);
+    // browser_press must also refuse payment fields (both targeted and already focused) before any key event is dispatched.
+    tab.page.preparePress = () => ({ refused: { code: "SENSITIVE_FIELD", message: "Refusing to enter input into a payment card field." } });
+    await expect(driver.act({ kind: "press", target: { ref: "e3" }, key: "4", modifiers: [] }, "agent", signal)).rejects.toMatchObject({ code: "SENSITIVE_FIELD" });
+    tab.page.focused = () => "node-12";
+    await expect(driver.act({ kind: "press", target: null, key: "4", modifiers: [] }, "agent", signal)).rejects.toMatchObject({ code: "SENSITIVE_FIELD" });
+    expect(tab.calls.some((c) => c.method === "Input.dispatchKeyEvent")).toBe(false);
+    tab.page.preparePress = () => true;
+    tab.page.focused = () => null;
     tab.page.approach = () => ({ point: { x: 1, y: 1 }, target: { tag: "button", label: "Pay", rect: { x: 0, y: 0, width: 1, height: 1 } }, described: "<button#pay>", disabled: true, coveredBy: null });
     await expect(driver.act(click({ ref: "e1" }), "agent", signal)).rejects.toEqual(new AgentActionError("TARGET_DISABLED", "<button#pay> is disabled."));
     await expect(driver.act(click({ selector: "[" }), "agent", signal)).rejects.toMatchObject({ code: "BAD_SELECTOR" });
@@ -1229,6 +1238,39 @@ describe("snapshot elements, labels, and sensitive fields", () => {
     expect(sensitiveFieldKind(field("input", { name: "email" }))).toBeNull();
     expect(sensitiveFieldKind(field("input", { name: "discover-more" }))).toBeNull();
     expect(sensitiveFieldKind(field("div", { type: "password" }))).toBeNull();
+  });
+
+  test("preparePress refuses printable, edit, paste, and targeted key presses on payment fields while allowing Escape/Tab off focus", () => {
+    const email = new FakeEl({ tag: "input", id: "email", attrs: { type: "email" }, interactive: true });
+    const card = new FakeEl({ tag: "input", id: "card", attrs: { autocomplete: "cc-number", name: "cardNumber" }, interactive: true });
+    let focusedEl: FakeEl | null = null;
+    (email as unknown as { focus: () => void }).focus = () => { focusedEl = email; };
+    (card as unknown as { focus: () => void }).focus = () => { focusedEl = card; };
+    const doc = new FakeDoc([email, card]);
+    const dom = overlayDom();
+    const page = createAgentPage(
+      Object.assign(doc, {
+        createElement: dom.doc.createElement,
+        get activeElement() { return focusedEl; },
+      }) as unknown as Document,
+      Object.assign(dom.win, fakeWin),
+      () => {},
+    );
+    const cardEl = card as unknown as Element;
+    const emailEl = email as unknown as Element;
+
+    expect(page.preparePress(cardEl, false, "4", [])).toMatchObject({ refused: { code: "SENSITIVE_FIELD" } });
+    expect(page.preparePress(cardEl, true, "4", [])).toMatchObject({ refused: { code: "SENSITIVE_FIELD" } });
+    expect(focusedEl).toBeNull();
+    expect(page.preparePress(cardEl, false, "v", ["Control"])).toMatchObject({ refused: { code: "SENSITIVE_FIELD" } });
+    expect(page.preparePress(cardEl, false, "Backspace", [])).toMatchObject({ refused: { code: "SENSITIVE_FIELD" } });
+    expect(page.preparePress(cardEl, true, "Tab", [])).toMatchObject({ refused: { code: "SENSITIVE_FIELD" } });
+    // Escape and Tab/Shift+Tab on an already-focused payment field are permitted to leave focus.
+    expect(page.preparePress(cardEl, false, "Escape", [])).toBe(true);
+    expect(page.preparePress(cardEl, false, "Tab", ["Shift"])).toBe(true);
+    // Normal input fields work and receive focus when targeted.
+    expect(page.preparePress(emailEl, true, "a", [])).toBe(true);
+    expect(focusedEl).toBe(email);
   });
 
   test("labels prefer aria-label, then labelledby, then placeholder, and never a field's own value", () => {

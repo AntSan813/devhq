@@ -2,6 +2,7 @@ import { describe, expect, test, afterAll, beforeAll } from "bun:test";
 import { mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
+import { fastForwardBaseBranch } from "../src/commands/sync";
 
 /**
  * Sync tests need a full git setup with:
@@ -186,5 +187,17 @@ describe("sync: merge from origin/main", () => {
 
     // Cleanup
     git(`worktree remove --force ${wtPath}`);
+  });
+
+  test("fastForwardBaseBranch passes branch names with shell metacharacters as literal git args without shell execution", () => {
+    const marker = join(testBase, "shell-injection-marker");
+    const maliciousBranch = `main;touch ${marker}`;
+    const result = fastForwardBaseBranch(repoDir, maliciousBranch);
+    expect(result.ok).toBe(false);
+    expect(existsSync(marker)).toBe(false);
+
+    // Positive control: a legitimate fast-forward on main succeeds cleanly.
+    const good = fastForwardBaseBranch(repoDir, "main");
+    expect(good.ok).toBe(true);
   });
 });

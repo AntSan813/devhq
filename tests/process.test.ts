@@ -61,6 +61,13 @@ describe("wrapWithExec", () => {
   test("skips commands with pipe", () => {
     expect(wrapWithExec("cmd1 | cmd2")).toBe("cmd1 | cmd2");
   });
+
+  test("skips commands with leading KEY=VAL environment assignments or existing exec", () => {
+    expect(wrapWithExec("NODE_ENV=production bun run server.ts")).toBe("NODE_ENV=production bun run server.ts");
+    expect(wrapWithExec("FOO=bar BAZ='a b' node app.js")).toBe("FOO=bar BAZ='a b' node app.js");
+    expect(wrapWithExec("exec node server.js")).toBe("exec node server.js");
+    expect(wrapWithExec("echo one\necho two")).toBe("echo one\necho two");
+  });
 });
 
 // ── ServiceProcess file operations ──────────────────────────────────────────
@@ -329,6 +336,20 @@ describe("spawnService", () => {
 
     const content = readFileSync(logFile, "utf8");
     expect(content).toContain("test-value-42");
+  });
+
+  test("runs service commands with leading KEY=VAL env assignments cleanly instead of exiting 127", async () => {
+    const dir = tmpDir();
+    const logFile = join(dir, "env-prefix.log");
+
+    await spawnService("FOO=bar_inline sh -c 'echo inline=$FOO'", dir, logFile, {});
+
+    for (let i = 0; i < 40 && (readExitRecord(logFile) === null || !readFileSync(logFile, "utf8").includes("inline=bar_inline")); i++) {
+      await Bun.sleep(50);
+    }
+
+    expect(readExitRecord(logFile)).toMatchObject({ code: 0, signal: null });
+    expect(readFileSync(logFile, "utf8")).toContain("inline=bar_inline");
   });
 
   test("starts a new log and times file, with no exit record, leaving the last run's files to what still holds them", async () => {

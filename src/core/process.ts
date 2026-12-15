@@ -123,10 +123,16 @@ export function isRunning(pid: number): boolean {
 /**
  * Wrap a simple command with `exec` so bash replaces itself,
  * giving us the real process PID instead of bash's PID.
- * Skip compound commands (&&, ||, ;, |) since exec only works on simple commands.
+ * Skip compound commands (&&, ||, ;, |, newlines), leading `KEY=VAL`
+ * environment assignments (where `exec KEY=VAL ...` would search PATH for
+ * `KEY=VAL` and exit 127), and commands that already start with `exec` or a
+ * shell keyword/builtin/subshell.
  */
 export function wrapWithExec(command: string): string {
-  if (/[&|;]/.test(command)) return command;
+  if (/[&|;\n]/.test(command)) return command;
+  if (/^\s*[A-Za-z_][A-Za-z0-9_]*=/.test(command)) return command;
+  if (/^\s*(?:exec|if|for|while|until|case|select|export|cd|source|\.)(?:\s|$)/.test(command)) return command;
+  if (/^\s*[({!]/.test(command)) return command;
   return `exec ${command}`;
 }
 

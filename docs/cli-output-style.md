@@ -9,13 +9,13 @@ place, so future commands stay consistent without re-litigating format.
 devhq commands fall into two buckets:
 
 1. **Mutating commands** — anything that changes state. `init`,
-   `ws create`, `ws cleanup`, `svc start`, `svc stop`, `ticket new`,
+   `workspace create`, `workspace cleanup`, `svc start`, `svc stop`, `ticket new`,
    `ticket status`, `daemon start`, etc. These get four-block expanded
    output.
-2. **Read-only commands** — pure data displays. `ws list`, `svc ps`,
+2. **Read-only commands** — pure data displays. `workspace list`, `svc ps`,
    `ticket view`, `daemon status`, `svc logs`, `svc urls`, etc. These
    stay terse — the data is the output. They do *not* get a "What's
-   next" footer (with one exception: `ws status`, see below).
+   next" footer (with one exception: `workspace status`, see below).
 
 **Errors** follow the same format regardless of which surface they came
 from — every `DevhqError` thrown anywhere gets the three-block error
@@ -119,12 +119,12 @@ Prefixed with `→` (handled automatically by `renderDevhqError`).
 Print the data and stop. No narrative footer. Errors raised from
 read-only commands still adopt the three-block error format.
 
-### Exception: `ws status`
+### Exception: `workspace status`
 
-`ws status` is read-only but its purpose is "what needs attention",
+`workspace status` is read-only but its purpose is "what needs attention",
 so it may emit a single trailing **"Suggested actions:"** line when
 there's something concrete to recommend (e.g. "3 workspaces have
-conflicts → `devhq ws sync`"). Keep it to one line; if there's
+conflicts → `devhq workspace sync`"). Keep it to one line; if there's
 nothing concrete, omit it entirely.
 
 ## Voice rules
@@ -156,9 +156,7 @@ nothing concrete, omit it entirely.
 | `wrap(text, { width, indent })` | Word-wrap a paragraph at fixed width with leading indent. Used by `whatsNext` and `renderDevhqError`. |
 | `renderDevhqError(err)` | Format a `DevhqError` with `detail.why` and `detail.hint`. Called once from `src/index.ts`. |
 
-Direct callers of `nextSteps()` exist for now; new code should use
-`whatsNext()` instead. The audit's final ticket (T6) deletes
-`nextSteps()` if it ends up with no remaining callers.
+New code should use `whatsNext()` rather than calling `nextSteps()` directly.
 
 ## Throwing errors with structured detail
 
@@ -191,4 +189,4 @@ benefit from at least a `hint`.
 - Internationalization, telemetry.
 - Read-only commands' success bodies.
 - Pass-through commands (`claude`, `cd`, `completion <shell>`).
-- Dashboard UI strings (separate surface in `src/server/static.ts`).
+- Dashboard UI strings (separate surface in `src/web/`).

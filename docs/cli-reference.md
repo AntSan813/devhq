@@ -8,7 +8,7 @@ Every action in the web Deck has a matching Command Line Interface (CLI) command
 | --- | --- |
 | `devhq [--range <r>]` | Show waiting items, active agents, and the recent logbook |
 | `devhq start <ticket> [--harness <h>] [--trust ask\|auto] [--no-kickoff] [--take]` | Start an agent on a ticket (creates workspace if needed; uses Herdr Core or falls back to `tmux`) |
-| `devhq start --next [--project <p>]` | Claim and start the highest-priority ready ticket |
+| `devhq start --next [--project <p>]` | Claim and start the oldest ready ticket (lowest ID with status `refined`, settled dependencies, and no live agent) |
 | `devhq stop <target>` | Stop an agent and tear down its terminal process tree |
 | `devhq resume <ticket> [--take]` | Resume the ticket's last harness session ID in its workspace |
 | `devhq open <target>` | Print or open the agent's Remote Control link or terminal attach target |
@@ -25,7 +25,7 @@ Every action in the web Deck has a matching Command Line Interface (CLI) command
 
 | Command | Description |
 | --- | --- |
-| `devhq ticket new "<title>" [--project <p>] [--status <s>]` | Create a ticket (`inbox`, `refined`, `in_progress`, `blocked`, `in_review`, `done`, `archived`) |
+| `devhq ticket new "<title>" [--project <p>] [--status <s>]` | Create a ticket (`inbox`, `refined`, `in_progress`, `blocked`, `in_review`, `done`; use `ticket archive` to archive) |
 | `devhq ticket list [--all]` | List tickets in the current project or across all projects |
 | `devhq ticket view <slug> [--json]` | Show ticket details, dependencies, PR (Pull Request) reviews, and images |
 | `devhq ticket edit <slug> [--field <f> --value <v>]` | Edit a ticket in `$EDITOR` or update a single field |
@@ -74,7 +74,7 @@ Every action in the web Deck has a matching Command Line Interface (CLI) command
 
 | Command | Description |
 | --- | --- |
-| `devhq init` | Auto-detect services and scaffold `devhq.yaml` + `CLAUDE.md` |
+| `devhq init [--yes]` | Auto-detect services (`addressable: true` for web/app services), scaffold `devhq.yaml` + `CLAUDE.md`, and register the project |
 | `devhq serve [--port <n>] [--host <h>]` | Run the web Deck, SSE live updates, Chrome bridge, and watcher (`127.0.0.1:8558`) |
 | `devhq serve install\|status\|uninstall` | Manage the Linux `systemd --user` unit for `devhq serve` |
 | `devhq ui [--port <n>] [--host <h>]` | Run the web UI without the background watcher |

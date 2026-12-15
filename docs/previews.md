@@ -18,7 +18,7 @@ devhq svc start       # boot services and reload routes
 devhq svc urls        # print local HTTPS URLs for this workspace
 ```
 
-Caddy is completely optional: without it, every workspace service is still directly reachable at `http://127.0.0.1:<allocated-port>` (shown by `devhq svc urls` and on `/t/:slug`).
+Caddy is completely optional: `devhq svc urls` prints both the HTTPS Caddy hostname and the direct upstream address (`127.0.0.1:<allocated-port>`). Without Caddy running, open `http://127.0.0.1:<allocated-port>` directly in your browser (the Ticket page `/t/:slug` automatically links to the direct `http://127.0.0.1:<allocated-port>` URL when Caddy is not running, whereas `devhq svc open` opens the Caddy HTTPS URL).
 
 ## 2. Optional LAN Previews
 

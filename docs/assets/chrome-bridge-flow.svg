@@ -1,117 +1,116 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" width="1120" height="440" role="img" aria-label="Chrome Canvas and CDP security boundary: browser tab sandbox, pinned bearer token and origin auth gate, and confined local devhq host">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" aria-label="Chrome Canvas and CDP security boundary: browser tab sandbox, pinned bearer token and origin auth gate, and confined local devhq host">
   <defs>
     <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
-      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#6f97ab" stroke-opacity="0.22" stroke-width="1"/>
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#6f97ab" stroke-opacity="0.2" stroke-width="1"/>
     </pattern>
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0c0c0c"/>
     </marker>
-    <marker id="arrow-crimson" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#b42335"/>
-    </marker>
     <style>
       .ui { font-family: 'Libre Franklin', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
       .mono { font-family: 'Courier Prime', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.11em; fill: #2f4550; }
-      .title { font-size: 19px; font-weight: 700; letter-spacing: 0.04em; fill: #0c0c0c; }
-      .hdr { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; fill: #fdfdf8; }
-      .sub { font-size: 13.5px; font-weight: 700; fill: #0c0c0c; }
-      .body { font-size: 11.5px; fill: #2f4550; }
-      .tag { font-size: 10.5px; font-weight: 700; fill: #0c0c0c; }
+      .kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; fill: #2f4550; }
+      .title { font-size: 20.5px; font-weight: 700; fill: #0c0c0c; }
+      .hdr { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; fill: #fdfdf8; }
+      .sub { font-size: 14.5px; font-weight: 700; fill: #0c0c0c; }
+      .body { font-size: 13px; fill: #2f4550; }
+      .tag { font-size: 12.5px; font-weight: 700; }
+      .code { font-size: 12px; }
     </style>
   </defs>
 
-  <!-- Outer card -->
-  <rect x="2" y="2" width="1116" height="436" rx="12" fill="#e7f1f4" stroke="#0c0c0c" stroke-width="2"/>
-  <rect x="2" y="2" width="1116" height="436" rx="12" fill="url(#grid)"/>
+  <!-- Outer frame -->
+  <rect x="2" y="2" width="956" height="466" rx="12" fill="#e7f1f4" stroke="#0c0c0c" stroke-width="2"/>
+  <rect x="2" y="2" width="956" height="466" rx="12" fill="url(#grid)"/>
 
   <!-- Header -->
-  <rect x="22" y="18" width="1076" height="44" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
-  <rect x="22" y="18" width="8" height="44" fill="#a3238e"/>
-  <text x="44" y="36" class="ui kicker">CHROME CANVAS &amp; CDP SECURITY BOUNDARY</text>
-  <text x="44" y="54" class="ui title">Least-Privilege Browser Pinning, Origin Pinning &amp; Agent CDP Kill Switch</text>
-  <rect x="920" y="29" width="162" height="22" fill="#fde8eb" stroke="#b42335" stroke-width="1"/>
-  <text x="1001" y="44" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#b42335">ESC = INSTANT DETACH</text>
+  <rect x="20" y="16" width="920" height="50" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
+  <rect x="20" y="16" width="8" height="50" fill="#a3238e"/>
+  <text x="42" y="35" class="ui kicker">CHROME CANVAS &amp; CDP SECURITY BOUNDARY</text>
+  <text x="42" y="57" class="ui title">Pin Overlay, Origin-Pinned Auth Gate &amp; Confined Local Host</text>
+  <rect x="752" y="27" width="174" height="28" fill="#fde8eb" stroke="#b42335" stroke-width="1.2"/>
+  <text x="839" y="45" text-anchor="middle" class="mono tag" fill="#b42335">ESC = DETACH CDP</text>
 
   <!-- ZONE 1: Chrome Browser & Extension -->
-  <g transform="translate(22, 86)">
-    <rect x="4" y="4" width="334" height="322" fill="#6f97ab" fill-opacity="0.4"/>
-    <rect x="0" y="0" width="334" height="322" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
-    <rect x="0" y="0" width="334" height="30" fill="#a3238e"/>
-    <text x="14" y="20" class="mono hdr">1 · CHROME TAB + MV3 EXTENSION</text>
+  <g transform="translate(20, 86)">
+    <rect x="4" y="4" width="290" height="358" fill="#6f97ab" fill-opacity="0.38"/>
+    <rect x="0" y="0" width="290" height="358" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
+    <rect x="0" y="0" width="290" height="32" fill="#a3238e"/>
+    <text x="12" y="21" class="mono hdr">1 · CHROME MV3 EXTENSION</text>
 
-    <rect x="14" y="42" width="306" height="78" fill="#ebf7f5" stroke="#0f766e" stroke-width="1"/>
-    <text x="24" y="60" class="ui sub">Closed Shadow DOM Pin Overlay</text>
-    <text x="24" y="78" class="ui body">• Element &amp; region picker (Alt+Shift+P)</text>
-    <text x="24" y="94" class="ui body">• Isolated from app CSS/JS; OffscreenCanvas crop</text>
-    <text x="24" y="110" class="ui body">• Passive console &amp; network capture (URLs redacted)</text>
+    <rect x="12" y="44" width="266" height="90" fill="#ebf7f5" stroke="#0f766e" stroke-width="1"/>
+    <text x="20" y="65" class="ui sub">Closed Shadow DOM Overlay</text>
+    <text x="20" y="86" class="ui body">• Pin elements &amp; regions (Alt+Shift+P)</text>
+    <text x="20" y="104" class="ui body">• Cropped PNG + console/net errors</text>
+    <text x="20" y="122" class="ui body">• Secret URL params redacted</text>
 
-    <rect x="14" y="130" width="306" height="96" fill="#f5e8b4" fill-opacity="0.7" stroke="#0c0c0c" stroke-width="1"/>
-    <text x="24" y="148" class="ui sub">CDP Agent Driver (chrome.debugger)</text>
-    <text x="24" y="166" class="ui body">• Accessibility tree refs (e1..eN) + isTrusted input</text>
-    <text x="24" y="182" class="ui body">• External sites require per-tab user opt-in</text>
-    <text x="24" y="198" class="ui body">• Hard refusal on credit-card / payment fields</text>
-    <text x="24" y="214" class="ui body">• Glowing agent cursor + Esc / Stop kill switch</text>
+    <rect x="12" y="144" width="266" height="114" fill="#f5e8b4" fill-opacity="0.7" stroke="#0c0c0c" stroke-width="1"/>
+    <text x="20" y="165" class="ui sub">CDP Driver (chrome.debugger)</text>
+    <text x="20" y="186" class="ui body">• AX refs (e1..eN) + isTrusted input</text>
+    <text x="20" y="204" class="ui body">• External &amp; preview sites: opt-in</text>
+    <text x="20" y="222" class="ui body">• Refuses payment fields (type &amp; press)</text>
+    <text x="20" y="240" class="ui body">• Visible cursor + Esc / Stop detach</text>
 
-    <rect x="14" y="236" width="306" height="74" fill="#10181c" stroke="#0c0c0c" stroke-width="1"/>
-    <text x="24" y="256" class="mono" font-size="11" font-weight="700" fill="#5eead4">Side Panel (Alt+Shift+D)</text>
-    <text x="24" y="275" class="mono" font-size="10.5" fill="#eaf2f5">Tasks · xterm.js Terminal · File Drawer · Sea</text>
-    <text x="24" y="295" class="mono" font-size="9.5" fill="#94a3b8">manifest.json public RSA key → fixed extension ID</text>
+    <rect x="12" y="268" width="266" height="78" fill="#10181c" stroke="#0c0c0c" stroke-width="1"/>
+    <text x="20" y="290" class="mono tag" fill="#5eead4">Side Panel (Alt+Shift+D)</text>
+    <text x="20" y="311" class="mono code" fill="#eaf2f5">Tasks · xterm.js · File Drawer</text>
+    <text x="20" y="331" class="mono code" fill="#94a3b8">Public RSA key → fixed ext ID</text>
   </g>
 
   <!-- ZONE 2: Auth & Trust Boundary -->
-  <g transform="translate(402, 86)">
-    <rect x="4" y="4" width="296" height="322" fill="#b42335" fill-opacity="0.16"/>
-    <rect x="0" y="0" width="296" height="322" fill="#fdfdf8" stroke="#b42335" stroke-width="2" stroke-dasharray="7 4"/>
-    <rect x="0" y="0" width="296" height="30" fill="#b42335"/>
-    <text x="14" y="20" class="mono hdr">2 · TRUST &amp; AUTH BOUNDARY</text>
+  <g transform="translate(344, 86)">
+    <rect x="4" y="4" width="264" height="358" fill="#b42335" fill-opacity="0.14"/>
+    <rect x="0" y="0" width="264" height="358" fill="#fdfdf8" stroke="#b42335" stroke-width="2" stroke-dasharray="7 4"/>
+    <rect x="0" y="0" width="264" height="32" fill="#b42335"/>
+    <text x="12" y="21" class="mono hdr">2 · AUTH &amp; ORIGIN GATE</text>
 
-    <rect x="14" y="46" width="268" height="62" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.2"/>
-    <text x="24" y="65" class="mono tag">Bearer Token (chmod 0600)</text>
-    <text x="24" y="82" class="mono" font-size="10.5" fill="#2f4550">~/.devhq/chrome-token</text>
-    <text x="24" y="98" class="ui body">Header-only; rotatable via CLI</text>
+    <rect x="12" y="46" width="240" height="74" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.2"/>
+    <text x="20" y="67" class="mono tag" fill="#0c0c0c">256-bit Token (0600)</text>
+    <text x="20" y="88" class="ui body">HTTP: Authorization header</text>
+    <text x="20" y="106" class="ui body">WS: initial hello/hold frame</text>
 
-    <rect x="14" y="122" width="268" height="62" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.2"/>
-    <text x="24" y="141" class="mono tag">Pinned Extension Origin</text>
-    <text x="24" y="158" class="mono" font-size="10.5" fill="#2f4550">chrome-extension://&lt;fixed-id&gt;</text>
-    <text x="24" y="174" class="ui body">Arbitrary web pages rejected (403)</text>
+    <rect x="12" y="132" width="240" height="68" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.2"/>
+    <text x="20" y="153" class="mono tag" fill="#0c0c0c">Pinned Extension Origin</text>
+    <text x="20" y="174" class="mono code" fill="#2f4550">chrome-extension://&lt;id&gt;</text>
+    <text x="20" y="191" class="ui body">Web pages rejected (403)</text>
 
-    <rect x="14" y="198" width="268" height="52" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.2"/>
-    <text x="24" y="217" class="mono tag">Loopback / Private LAN Only</text>
-    <text x="24" y="236" class="ui body">Host + Origin CSRF checks before route</text>
+    <rect x="12" y="212" width="240" height="64" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.2"/>
+    <text x="20" y="233" class="mono tag" fill="#0c0c0c">Host &amp; Origin Guards</text>
+    <text x="20" y="253" class="ui body">Loopback or private LAN only</text>
+    <text x="20" y="269" class="ui body">No proxy headers accepted</text>
 
-    <rect x="14" y="264" width="268" height="44" fill="#fde8eb" stroke="#b42335" stroke-width="1"/>
-    <text x="148" y="283" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#b42335">File-Only Security Settings</text>
-    <text x="148" y="299" text-anchor="middle" class="mono" font-size="10" fill="#2f4550">preview_domains · preview_roots</text>
+    <rect x="12" y="288" width="240" height="58" fill="#fde8eb" stroke="#b42335" stroke-width="1"/>
+    <text x="132" y="311" text-anchor="middle" class="mono tag" fill="#b42335">File-Only Config Settings</text>
+    <text x="132" y="333" text-anchor="middle" class="mono code" fill="#2f4550">preview_domains · preview_roots</text>
   </g>
 
   <!-- ZONE 3: Local devhq Host -->
-  <g transform="translate(744, 86)">
-    <rect x="4" y="4" width="354" height="322" fill="#6f97ab" fill-opacity="0.4"/>
-    <rect x="0" y="0" width="354" height="322" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
-    <rect x="0" y="0" width="354" height="30" fill="#0f766e"/>
-    <text x="14" y="20" class="mono hdr">3 · LOCAL devhq HOST (:8558)</text>
+  <g transform="translate(642, 86)">
+    <rect x="4" y="4" width="298" height="358" fill="#6f97ab" fill-opacity="0.38"/>
+    <rect x="0" y="0" width="298" height="358" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
+    <rect x="0" y="0" width="298" height="32" fill="#0f766e"/>
+    <text x="12" y="21" class="mono hdr">3 · LOCAL devhq HOST (:8558)</text>
 
-    <rect x="14" y="44" width="326" height="72" fill="#ebf7f5" stroke="#0f766e" stroke-width="1"/>
-    <text x="24" y="62" class="ui sub">Unified Tasks &amp; Ticket Ledger</text>
-    <text x="24" y="80" class="ui body">• Workspace tab pin → Task under Ticket</text>
-    <text x="24" y="96" class="ui body">• Main tab pin → New Ticket to Orchestrator</text>
-    <text x="24" y="110" class="ui body">• Queues safely when agent is blocked</text>
+    <rect x="12" y="44" width="274" height="94" fill="#ebf7f5" stroke="#0f766e" stroke-width="1"/>
+    <text x="20" y="65" class="ui sub">Tasks &amp; Thread Routing</text>
+    <text x="20" y="86" class="ui body">• Workspace pin → Ticket Task</text>
+    <text x="20" y="104" class="ui body">• Main tab pin → Thread (Split to new)</text>
+    <text x="20" y="122" class="ui body">• Queues if blocked; click Send later</text>
 
-    <rect x="14" y="128" width="326" height="84" fill="#cde4ee" fill-opacity="0.55" stroke="#0c0c0c" stroke-width="1"/>
-    <text x="24" y="146" class="ui sub">Confined File Preview (/chrome/file)</text>
-    <text x="24" y="164" class="ui body">• Repos, workspaces, sessions &amp; opt-in roots</text>
-    <text x="24" y="180" class="ui body">• Symlink re-checked on open (openFenced)</text>
-    <text x="24" y="196" class="ui body">• Unconditional 403 on .env, keys, .ssh, .aws</text>
+    <rect x="12" y="148" width="274" height="96" fill="#cde4ee" fill-opacity="0.55" stroke="#0c0c0c" stroke-width="1"/>
+    <text x="20" y="169" class="ui sub">File Preview (/chrome/file)</text>
+    <text x="20" y="190" class="ui body">• Workspace + canonical opt-in roots</text>
+    <text x="20" y="208" class="ui body">• Symlinks fenced on open</text>
+    <text x="20" y="226" class="ui body">• 403 on .env, keys, .ssh, .aws</text>
 
-    <rect x="14" y="224" width="326" height="84" fill="#10181c" stroke="#0c0c0c" stroke-width="1"/>
-    <text x="24" y="244" class="mono" font-size="11" font-weight="700" fill="#5eead4">Agent RPC &amp; Live Terminal Stream</text>
-    <text x="24" y="264" class="mono" font-size="10.5" fill="#eaf2f5">devhq mcp  ↔  browser_snapshot / click / type</text>
-    <text x="24" y="282" class="mono" font-size="10.5" fill="#eaf2f5">devhq chrome  ↔  CLI parity without MCP</text>
-    <text x="24" y="298" class="mono" font-size="10" fill="#94a3b8">WebSocket xterm.js PTY + blocked approvals</text>
+    <rect x="12" y="254" width="274" height="92" fill="#10181c" stroke="#0c0c0c" stroke-width="1"/>
+    <text x="20" y="276" class="mono tag" fill="#5eead4">Agent RPC &amp; Terminal (hc)</text>
+    <text x="20" y="299" class="mono code" fill="#eaf2f5">devhq mcp / devhq chrome</text>
+    <text x="20" y="319" class="mono code" fill="#eaf2f5">xterm.js PTY + prompt approve</text>
+    <text x="20" y="337" class="mono code" fill="#94a3b8">Revoked device WS closes at once</text>
   </g>
 
-  <!-- Arrows across zones -->
-  <line x1="360" y1="247" x2="398" y2="247" stroke="#0c0c0c" stroke-width="2.2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <line x1="702" y1="247" x2="740" y2="247" stroke="#0c0c0c" stroke-width="2.2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <!-- Arrows between zones -->
+  <line x1="314" y1="265" x2="340" y2="265" stroke="#0c0c0c" stroke-width="2.2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <line x1="612" y1="265" x2="638" y2="265" stroke="#0c0c0c" stroke-width="2.2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
 </svg>

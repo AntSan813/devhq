@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 350" width="1120" height="350" role="img" aria-label="The 5-step devhq development loop: Ticket, Worktree and Ports, Parallel Agent, Chrome Pin and CDP, Review and Tidy">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-label="The 5-step devhq workflow loop: Ticket, Worktree and Ports, Parallel Agent, Chrome Pin, Review and Cleanup">
   <defs>
     <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
-      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#6f97ab" stroke-opacity="0.22" stroke-width="1"/>
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#6f97ab" stroke-opacity="0.2" stroke-width="1"/>
     </pattern>
     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0c0c0c"/>
@@ -12,125 +12,116 @@
     <style>
       .ui { font-family: 'Libre Franklin', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
       .mono { font-family: 'Courier Prime', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-      .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.11em; fill: #2f4550; }
-      .title { font-size: 19px; font-weight: 700; letter-spacing: 0.04em; fill: #0c0c0c; }
-      .step-num { font-size: 11px; font-weight: 700; fill: #fdfdf8; }
-      .card-title { font-size: 14px; font-weight: 700; fill: #0c0c0c; }
-      .card-body { font-size: 11.5px; fill: #2f4550; }
-      .chip { font-size: 10.5px; font-weight: 700; fill: #0c0c0c; }
-      .loop-lbl { font-size: 11px; font-weight: 700; fill: #0f766e; }
+      .kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; fill: #2f4550; }
+      .title { font-size: 21px; font-weight: 700; fill: #0c0c0c; }
+      .step-num { font-size: 13px; font-weight: 700; fill: #fdfdf8; }
+      .card-title { font-size: 16px; font-weight: 700; fill: #0c0c0c; }
+      .card-body { font-size: 13.5px; fill: #2f4550; }
+      .code { font-size: 12.5px; font-weight: 700; }
+      .code-sub { font-size: 12px; }
+      .loop-lbl { font-size: 12.5px; font-weight: 700; fill: #0f766e; }
     </style>
   </defs>
 
-  <!-- Outer card (theme-safe on GitHub light & dark) -->
-  <rect x="2" y="2" width="1116" height="346" rx="12" fill="#e7f1f4" stroke="#0c0c0c" stroke-width="2"/>
-  <rect x="2" y="2" width="1116" height="346" rx="12" fill="url(#grid)"/>
+  <!-- Outer frame -->
+  <rect x="2" y="2" width="956" height="356" rx="12" fill="#e7f1f4" stroke="#0c0c0c" stroke-width="2"/>
+  <rect x="2" y="2" width="956" height="356" rx="12" fill="url(#grid)"/>
 
   <!-- Header bar -->
-  <rect x="22" y="18" width="1076" height="44" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
-  <rect x="22" y="18" width="8" height="44" fill="#0f766e"/>
-  <text x="44" y="36" class="ui kicker">THE CHART-TO-SHIP LOOP</text>
-  <text x="44" y="54" class="ui title">From Ticket to Verified Pull Request Without Babysitting Terminals</text>
-  <rect x="910" y="29" width="172" height="22" fill="#f5e8b4" stroke="#0c0c0c" stroke-width="1"/>
-  <text x="996" y="44" text-anchor="middle" class="mono chip">1 SQLITE · ZERO CLOUD</text>
+  <rect x="20" y="16" width="920" height="50" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
+  <rect x="20" y="16" width="8" height="50" fill="#0f766e"/>
+  <text x="42" y="35" class="ui kicker">WORKFLOW LOOP</text>
+  <text x="42" y="57" class="ui title">Ticket → Isolated Worktree → Parallel Agent → Chrome Pin → Ship</text>
 
   <!-- STEP 1: Ticket -->
-  <g transform="translate(22, 86)">
-    <rect x="4" y="4" width="190" height="178" fill="#6f97ab" fill-opacity="0.45"/>
-    <rect x="0" y="0" width="190" height="178" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
-    <rect x="0" y="0" width="190" height="28" fill="#0c0c0c"/>
-    <text x="12" y="18" class="mono step-num">01 · CHART</text>
-    <text x="178" y="18" text-anchor="end" class="mono step-num" fill="#f5e8b4">TICKET</text>
-    <text x="12" y="50" class="ui card-title">Plot the Work</text>
-    <text x="12" y="70" class="ui card-body">File from CLI, Chart, or</text>
-    <text x="12" y="86" class="ui card-body">Chrome pin. Rank ready</text>
-    <text x="12" y="102" class="ui card-body">tickets with dependencies.</text>
-    <rect x="12" y="118" width="166" height="46" fill="#ebf7f5" stroke="#0f766e" stroke-width="1"/>
-    <text x="20" y="136" class="mono" font-size="10.5" font-weight="700" fill="#115e59">$ devhq ticket new</text>
-    <text x="20" y="153" class="mono" font-size="10.5" fill="#2f4550">→ acme-111 (refined)</text>
+  <g transform="translate(20, 86)">
+    <rect x="4" y="4" width="164" height="190" fill="#6f97ab" fill-opacity="0.4"/>
+    <rect x="0" y="0" width="164" height="190" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
+    <rect x="0" y="0" width="164" height="30" fill="#0c0c0c"/>
+    <text x="12" y="20" class="mono step-num">01 · TICKET</text>
+    <text x="12" y="54" class="ui card-title">Queue Work</text>
+    <text x="12" y="78" class="ui card-body">File from CLI or</text>
+    <text x="12" y="96" class="ui card-body">the Chart with</text>
+    <text x="12" y="114" class="ui card-body">dependencies.</text>
+    <rect x="10" y="130" width="144" height="48" fill="#ebf7f5" stroke="#0f766e" stroke-width="1"/>
+    <text x="18" y="150" class="mono code" fill="#115e59">ticket new</text>
+    <text x="18" y="169" class="mono code-sub" fill="#2f4550">acme-111</text>
   </g>
 
-  <!-- Arrow 1 -> 2 -->
-  <line x1="216" y1="175" x2="242" y2="175" stroke="#0c0c0c" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="188" y1="181" x2="206" y2="181" stroke="#0c0c0c" stroke-width="2" marker-end="url(#arrow)"/>
 
   <!-- STEP 2: Worktree + Ports -->
-  <g transform="translate(246, 86)">
-    <rect x="4" y="4" width="190" height="178" fill="#6f97ab" fill-opacity="0.45"/>
-    <rect x="0" y="0" width="190" height="178" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
-    <rect x="0" y="0" width="190" height="28" fill="#0c0c0c"/>
-    <text x="12" y="18" class="mono step-num">02 · BERTH</text>
-    <text x="178" y="18" text-anchor="end" class="mono step-num" fill="#cde4ee">ISOLATED</text>
-    <text x="12" y="50" class="ui card-title">Worktree &amp; Ports</text>
-    <text x="12" y="70" class="ui card-body">Atomic git worktree, unique</text>
-    <text x="12" y="86" class="ui card-body">ports (30000–30999), .env</text>
-    <text x="12" y="102" class="ui card-body">overlay &amp; Caddy HTTPS URL.</text>
-    <rect x="12" y="118" width="166" height="46" fill="#cde4ee" fill-opacity="0.55" stroke="#0c0c0c" stroke-width="1"/>
-    <text x="20" y="136" class="mono" font-size="10.5" font-weight="700" fill="#0c0c0c">web.acme-111</text>
-    <text x="20" y="153" class="mono" font-size="10.5" fill="#2f4550">.dev.localhost :30411</text>
+  <g transform="translate(209, 86)">
+    <rect x="4" y="4" width="164" height="190" fill="#6f97ab" fill-opacity="0.4"/>
+    <rect x="0" y="0" width="164" height="190" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
+    <rect x="0" y="0" width="164" height="30" fill="#0c0c0c"/>
+    <text x="12" y="20" class="mono step-num">02 · WORKTREE</text>
+    <text x="12" y="54" class="ui card-title">Isolate Ports</text>
+    <text x="12" y="78" class="ui card-body">Fresh git worktree,</text>
+    <text x="12" y="96" class="ui card-body">unique ports &amp; .env</text>
+    <text x="12" y="114" class="ui card-body">per branch.</text>
+    <rect x="10" y="130" width="144" height="48" fill="#cde4ee" fill-opacity="0.6" stroke="#0c0c0c" stroke-width="1"/>
+    <text x="18" y="150" class="mono code" fill="#0c0c0c">:30411 / :30511</text>
+    <text x="18" y="169" class="mono code-sub" fill="#2f4550">*.dev.localhost</text>
   </g>
 
-  <!-- Arrow 2 -> 3 -->
-  <line x1="440" y1="175" x2="466" y2="175" stroke="#0c0c0c" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="377" y1="181" x2="395" y2="181" stroke="#0c0c0c" stroke-width="2" marker-end="url(#arrow)"/>
 
   <!-- STEP 3: Parallel Agent -->
-  <g transform="translate(470, 86)">
-    <rect x="4" y="4" width="190" height="178" fill="#6f97ab" fill-opacity="0.45"/>
-    <rect x="0" y="0" width="190" height="178" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
-    <rect x="0" y="0" width="190" height="28" fill="#0f766e"/>
-    <text x="12" y="18" class="mono step-num">03 · AT SEA</text>
-    <text x="178" y="18" text-anchor="end" class="mono step-num" fill="#ccfbf1">MCP</text>
-    <text x="12" y="50" class="ui card-title">Parallel Agent</text>
-    <text x="12" y="70" class="ui card-body">Claude, Codex, agy, or pi</text>
-    <text x="12" y="86" class="ui card-body">in Herdr Core or tmux with</text>
-    <text x="12" y="102" class="ui card-body">workspace-scoped tools.</text>
-    <rect x="12" y="118" width="166" height="46" fill="#10181c" stroke="#0c0c0c" stroke-width="1"/>
-    <text x="19" y="136" class="mono" font-size="10" font-weight="700" fill="#5eead4">$ devhq start acme-111</text>
-    <text x="19" y="153" class="mono" font-size="9.5" fill="#eaf2f5">● sailing · 25+ MCP tools</text>
+  <g transform="translate(398, 86)">
+    <rect x="4" y="4" width="164" height="190" fill="#6f97ab" fill-opacity="0.4"/>
+    <rect x="0" y="0" width="164" height="190" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
+    <rect x="0" y="0" width="164" height="30" fill="#0f766e"/>
+    <text x="12" y="20" class="mono step-num">03 · AGENT</text>
+    <text x="12" y="54" class="ui card-title">Run in Parallel</text>
+    <text x="12" y="78" class="ui card-body">Claude, Codex,</text>
+    <text x="12" y="96" class="ui card-body">agy, or pi in hc</text>
+    <text x="12" y="114" class="ui card-body">or local tmux.</text>
+    <rect x="10" y="130" width="144" height="48" fill="#10181c" stroke="#0c0c0c" stroke-width="1"/>
+    <text x="18" y="150" class="mono code" fill="#5eead4">devhq start</text>
+    <text x="18" y="169" class="mono code-sub" fill="#eaf2f5">MCP + CLI tools</text>
   </g>
 
-  <!-- Arrow 3 -> 4 -->
-  <line x1="664" y1="175" x2="690" y2="175" stroke="#0c0c0c" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="566" y1="181" x2="584" y2="181" stroke="#0c0c0c" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- STEP 4: Chrome Canvas Pin & CDP -->
-  <g transform="translate(694, 86)">
-    <rect x="4" y="4" width="190" height="178" fill="#6f97ab" fill-opacity="0.45"/>
-    <rect x="0" y="0" width="190" height="178" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
-    <rect x="0" y="0" width="190" height="28" fill="#a3238e"/>
-    <text x="12" y="18" class="mono step-num">04 · CHROME PIN</text>
-    <text x="178" y="18" text-anchor="end" class="mono step-num" fill="#fdfdf8">CDP</text>
-    <text x="12" y="50" class="ui card-title">Pin Live UI &amp; Drive</text>
-    <text x="12" y="70" class="ui card-body">Drop pins on running app</text>
-    <text x="12" y="86" class="ui card-body">(Alt+Shift+P). Side Panel</text>
-    <text x="12" y="102" class="ui card-body">auto-binds Tasks &amp; Term.</text>
-    <rect x="12" y="118" width="166" height="46" fill="#f5e8b4" stroke="#0c0c0c" stroke-width="1"/>
-    <text x="20" y="136" class="mono" font-size="10.5" font-weight="700" fill="#0c0c0c">#1 Pin + Screenshot</text>
-    <text x="20" y="153" class="mono" font-size="10.5" fill="#2f4550">+ console/net → Task</text>
+  <!-- STEP 4: Chrome Canvas Pin -->
+  <g transform="translate(587, 86)">
+    <rect x="4" y="4" width="164" height="190" fill="#6f97ab" fill-opacity="0.4"/>
+    <rect x="0" y="0" width="164" height="190" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
+    <rect x="0" y="0" width="164" height="30" fill="#a3238e"/>
+    <text x="12" y="20" class="mono step-num">04 · CHROME</text>
+    <text x="12" y="54" class="ui card-title">Pin Live UI</text>
+    <text x="12" y="78" class="ui card-body">Click UI bugs</text>
+    <text x="12" y="96" class="ui card-body">(Alt+Shift+P) →</text>
+    <text x="12" y="114" class="ui card-body">Task + screenshot.</text>
+    <rect x="10" y="130" width="144" height="48" fill="#f5e8b4" stroke="#0c0c0c" stroke-width="1"/>
+    <text x="18" y="150" class="mono code" fill="#0c0c0c">#1 Pin + Crop</text>
+    <text x="18" y="169" class="mono code-sub" fill="#2f4550">+ console/net</text>
   </g>
 
-  <!-- Arrow 4 -> 5 -->
-  <line x1="888" y1="175" x2="914" y2="175" stroke="#0c0c0c" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="755" y1="181" x2="773" y2="181" stroke="#0c0c0c" stroke-width="2" marker-end="url(#arrow)"/>
 
-  <!-- STEP 5: Review & Tidy -->
-  <g transform="translate(918, 86)">
-    <rect x="4" y="4" width="180" height="178" fill="#6f97ab" fill-opacity="0.45"/>
-    <rect x="0" y="0" width="180" height="178" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
-    <rect x="0" y="0" width="180" height="28" fill="#2350b8"/>
-    <text x="12" y="18" class="mono step-num">05 · SHIP &amp; TIDY</text>
-    <text x="12" y="50" class="ui card-title">Review &amp; Cleanup</text>
-    <text x="12" y="70" class="ui card-body">Cross-model /review skill,</text>
-    <text x="12" y="86" class="ui card-body">pr-media GIFs via pr attach,</text>
-    <text x="12" y="102" class="ui card-body">PR sync &amp; safe cleanup.</text>
-    <rect x="12" y="118" width="156" height="46" fill="#ebf7f5" stroke="#0f766e" stroke-width="1"/>
-    <text x="20" y="136" class="mono" font-size="10.5" font-weight="700" fill="#115e59">✓ PR merged</text>
-    <text x="20" y="153" class="mono" font-size="10.5" fill="#2f4550">workspace cleanup</text>
+  <!-- STEP 5: Review & Cleanup -->
+  <g transform="translate(776, 86)">
+    <rect x="4" y="4" width="164" height="190" fill="#6f97ab" fill-opacity="0.4"/>
+    <rect x="0" y="0" width="164" height="190" fill="#fdfdf8" stroke="#0c0c0c" stroke-width="1.5"/>
+    <rect x="0" y="0" width="164" height="30" fill="#2350b8"/>
+    <text x="12" y="20" class="mono step-num">05 · SHIP</text>
+    <text x="12" y="54" class="ui card-title">Review &amp; Tidy</text>
+    <text x="12" y="78" class="ui card-body">PR media attach,</text>
+    <text x="12" y="96" class="ui card-body">cross-model review,</text>
+    <text x="12" y="114" class="ui card-body">safe cleanup.</text>
+    <rect x="10" y="130" width="144" height="48" fill="#ebf7f5" stroke="#0f766e" stroke-width="1"/>
+    <text x="18" y="150" class="mono code" fill="#115e59">✓ PR merged</text>
+    <text x="18" y="169" class="mono code-sub" fill="#2f4550">workspace cleanup</text>
   </g>
 
-  <!-- Fast visual iteration return loop between Step 4 and Step 3 -->
-  <path d="M 789 266 L 789 308 L 565 308 L 565 272" fill="none" stroke="#0f766e" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-teal)"/>
-  <rect x="596" y="295" width="164" height="24" rx="3" fill="#fdfdf8" stroke="#0f766e" stroke-width="1.2"/>
-  <text x="678" y="311" text-anchor="middle" class="mono loop-lbl">FAST VISUAL PIN LOOP</text>
+  <!-- Visual pin iteration loop between Step 4 and Step 3 -->
+  <path d="M 669 278 L 669 322 L 480 322 L 480 284" fill="none" stroke="#0f766e" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#arrow-teal)"/>
+  <rect x="498" y="308" width="154" height="26" rx="4" fill="#fdfdf8" stroke="#0f766e" stroke-width="1.3"/>
+  <text x="575" y="325" text-anchor="middle" class="mono loop-lbl">VISUAL PIN LOOP</text>
 
-  <!-- Footer caption (left-aligned cleanly under Steps 1–2, zero overlap with loop arrow) -->
-  <text x="24" y="305" class="mono" font-size="10.5" fill="#2f4550">The Deck (:8558) surfaces blocked prompts,</text>
-  <text x="24" y="321" class="mono" font-size="10.5" fill="#2f4550">harness fuel, and active sails in real time.</text>
+  <!-- Footer caption -->
+  <text x="22" y="316" class="ui card-body">The Deck (:8558) surfaces blocked prompts,</text>
+  <text x="22" y="336" class="ui card-body">crashed services, and PR reviews in real time.</text>
 </svg>

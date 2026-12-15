@@ -5,11 +5,12 @@
 ## Running Checks
 
 ```bash
-bun run typecheck   # TypeScript strict check (tsc --noEmit)
-bun run ext:build   # Bundle Chrome MV3 extension into extension/dist/
-bun run test        # Full isolated test suite (bun test --timeout 20000)
+bun run typecheck       # TypeScript strict check across src/ and extension/src/
+bun run ext:typecheck   # TypeScript strict check for extension/src/ only
+bun run ext:build       # Bundle Chrome MV3 extension + licenses into extension/dist/
+bun run test            # Full isolated test suite (bun test --timeout 20000)
 bun test tests/launch.test.ts   # Run a single test file
-bun test --watch    # Watch mode
+bun test --watch        # Watch mode
 ```
 
 `bun run test` passes `--timeout 20000` (alongside `bunfig.toml`'s `timeout = 20000`) so multi-subprocess git worktree and CLI (Command Line Interface) integration tests do not flake under CI (Continuous Integration) load.
@@ -34,15 +35,17 @@ Instead of mocking internal functions with brittle spies, integration tests run 
 
 ## Seeding a Live Demo Deck
 
-To inspect the web Deck visually in a real browser against realistic synthetic data (projects `roastery-web`, `ledger-api`, `docs-kit`, org `acme`, synthetic git worktrees, Tasks, and fuel gauges) without touching your personal `~/.devhq`:
+To inspect the web Deck visually in a real browser on Linux or macOS against realistic synthetic data (projects `roastery-web`, `ledger-api`, `docs-kit`, org `acme`, synthetic git worktrees, Tasks, and usage gauges) without touching your personal `~/.devhq` (prepend `tests/standins/bin` to `PATH` so stand-in `hc`/`gh` executables are used instead of real tools on your machine):
 
 ```bash
 SCRATCH=$(mktemp -d)
-HOME="$SCRATCH" DEVHQ_HOME="$SCRATCH" DEVHQ_STANDIN_DIR="$SCRATCH/standins" \
+PATH="$PWD/tests/standins/bin:$PATH" \
+  HOME="$SCRATCH" DEVHQ_HOME="$SCRATCH" DEVHQ_STANDIN_DIR="$SCRATCH/standins" \
   bun scripts/seed-deck.ts busy
 
 # Start the Deck against that scratch home on a separate port
-HOME="$SCRATCH" DEVHQ_HOME="$SCRATCH" DEVHQ_STANDIN_DIR="$SCRATCH/standins" \
+PATH="$PWD/tests/standins/bin:$PATH" \
+  HOME="$SCRATCH" DEVHQ_HOME="$SCRATCH" DEVHQ_STANDIN_DIR="$SCRATCH/standins" \
   bun run src/index.ts ui --port 18558
 ```
 

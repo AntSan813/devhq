@@ -93,13 +93,24 @@ describe("init: service detection and YAML generation", () => {
     });
   });
 
-  test("published devhq.yaml.example parses cleanly through parseConfig", () => {
-    const text = readFileSync(join(REPO_ROOT, "devhq.yaml.example"), "utf8");
-    const parsed = parseConfig(text, REPO_ROOT);
-    expect(parsed.project.name).toBe("roastery-web");
-    expect(parsed.services.api.addressable).toBe(true);
-    expect(parsed.services.api.health).toMatchObject({ http: "/health", timeout_ms: 15_000 });
-    expect(parsed.services.web.addressable).toBe(true);
+  test("published devhq.yaml.example and README.md devhq.yaml snippet both parse cleanly through parseConfig", () => {
+    const exampleText = readFileSync(join(REPO_ROOT, "devhq.yaml.example"), "utf8");
+    const parsedExample = parseConfig(exampleText, REPO_ROOT);
+    expect(parsedExample.project.name).toBe("roastery-web");
+    expect(parsedExample.services.api.addressable).toBe(true);
+    expect(parsedExample.services.api.health).toMatchObject({ http: "/health", timeout_ms: 15_000 });
+    expect(parsedExample.services.web.addressable).toBe(true);
+
+    const readme = readFileSync(join(REPO_ROOT, "README.md"), "utf8");
+    const yamlBlocks = [...readme.matchAll(/```yaml\n([\s\S]*?)```/g)].map((m) => m[1]);
+    expect(yamlBlocks.length).toBeGreaterThan(0);
+    const devhqBlock = yamlBlocks.find((b) => b.includes("project:") && b.includes("services:"));
+    expect(devhqBlock).toBeDefined();
+    const parsedReadme = parseConfig(devhqBlock!, REPO_ROOT);
+    expect(parsedReadme.project.name).toBe("roastery-web");
+    expect(parsedReadme.services.api.addressable).toBe(true);
+    expect(parsedReadme.services.api.health).toMatchObject({ http: "/health", timeout_ms: 15_000 });
+    expect(parsedReadme.services.web.addressable).toBe(true);
   });
 });
 

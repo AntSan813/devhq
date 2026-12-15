@@ -40,7 +40,8 @@
   "scripts": {
     "test": "bun test --timeout 20000",
     "test:watch": "bun test --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.extension.json",
+    "ext:typecheck": "tsc -p tsconfig.extension.json",
     "ext:build": "bun extension/build.ts"
   },
   "devDependencies": {

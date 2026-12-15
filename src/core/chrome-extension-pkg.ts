@@ -31,15 +31,38 @@ export function computeChromeExtensionId(base64SpkiKey: string): string {
   return id;
 }
 
+/** Third-party npm packages bundled into `extension/dist/` (must carry full license notices). */
+export const EXTENSION_BUNDLED_PACKAGES = [
+  "@xterm/xterm",
+  "@xterm/addon-fit",
+  "@xterm/addon-unicode11",
+] as const;
+
+/** Shared repository files outside `extension/src/` that affect the built extension artifact. */
+export const EXTENSION_SHARED_INPUTS = [
+  "extension/manifest.json",
+  "extension/build.ts",
+  "LICENSE",
+  "bun.lock",
+  "src/core/chrome-actions.ts",
+  "src/core/chrome-diagnostics.ts",
+  "src/core/chrome-protocol.ts",
+  "src/core/harness-id.ts",
+  "src/core/machine-icon.ts",
+  "src/core/markdown.ts",
+  "src/core/state-words.ts",
+  "src/core/when.ts",
+  "src/web/html.ts",
+  "src/web/marks.ts",
+  "src/web/assets/mark.png",
+  "node_modules/@xterm/xterm/css/xterm.css",
+  ...EXTENSION_BUNDLED_PACKAGES.map((pkg) => `node_modules/${pkg}/LICENSE`),
+] as const;
+
 /** Deterministic 12-hex build fingerprint over all extension source inputs. */
 export function computeExtensionBuildId(repoRoot = REPO_ROOT): string {
   const extDir = resolve(repoRoot, "extension");
-  const files: string[] = [
-    resolve(extDir, "manifest.json"),
-    resolve(repoRoot, "src/core/chrome-protocol.ts"),
-    resolve(repoRoot, "src/web/assets/mark.png"),
-    resolve(repoRoot, "node_modules/@xterm/xterm/css/xterm.css"),
-  ];
+  const files: string[] = EXTENSION_SHARED_INPUTS.map((rel) => resolve(repoRoot, rel));
   const srcDir = resolve(extDir, "src");
   if (existsSync(srcDir)) {
     for (const entry of readdirSync(srcDir).sort()) {

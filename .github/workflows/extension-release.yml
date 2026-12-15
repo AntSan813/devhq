@@ -5,8 +5,20 @@ on:
     branches: [main]
     paths:
       - "extension/**"
+      - "LICENSE"
+      - "bun.lock"
+      - "src/core/chrome-actions.ts"
+      - "src/core/chrome-diagnostics.ts"
       - "src/core/chrome-protocol.ts"
       - "src/core/chrome-extension-pkg.ts"
+      - "src/core/harness-id.ts"
+      - "src/core/machine-icon.ts"
+      - "src/core/markdown.ts"
+      - "src/core/state-words.ts"
+      - "src/core/when.ts"
+      - "src/web/html.ts"
+      - "src/web/marks.ts"
+      - "src/web/assets/mark.png"
       - ".github/workflows/extension-release.yml"
   workflow_dispatch:
 
@@ -39,6 +51,8 @@ jobs:
       - name: Package devhq-canvas-extension.zip
         run: |
           test -f extension/dist/manifest.json
+          test -f extension/dist/LICENSE
+          test -f extension/dist/THIRD_PARTY_LICENSES.txt
           (cd extension/dist && zip -qr "$GITHUB_WORKSPACE/devhq-canvas-extension.zip" .)
           unzip -l "$GITHUB_WORKSPACE/devhq-canvas-extension.zip"
 

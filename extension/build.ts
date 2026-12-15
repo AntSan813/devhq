@@ -2,9 +2,9 @@
  * Builds the Manifest V3 Chrome extension into `extension/dist/` using Bun's
  * built-in bundler — zero extra dependencies beyond what devhq already ships.
  */
-import { appendFileSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { basename, resolve } from "path";
-import { computeChromeExtensionId, computeExtensionBuildId } from "../src/core/chrome-extension-pkg";
+import { computeChromeExtensionId, computeExtensionBuildId, EXTENSION_BUNDLED_PACKAGES } from "../src/core/chrome-extension-pkg";
 
 const ROOT = resolve(import.meta.dir, "..");
 const EXT_DIR = resolve(ROOT, "extension");
@@ -78,6 +78,43 @@ copyFileSync(resolve(EXT_DIR, "src/sidepanel.html"), resolve(DIST, "sidepanel.ht
 for (const css of ["sidepanel.css", "sea-view.css", "panel-annotator.css"]) copyFileSync(resolve(EXT_DIR, "src", css), resolve(DIST, css));
 copyFileSync(resolve(ROOT, "node_modules/@xterm/xterm/css/xterm.css"), resolve(DIST, "xterm.css"));
 copyFileSync(resolve(ROOT, "src/web/assets/mark.png"), resolve(DIST, "icons/icon.png"));
+copyFileSync(resolve(ROOT, "LICENSE"), resolve(DIST, "LICENSE"));
+
+const thirdPartySections = EXTENSION_BUNDLED_PACKAGES.map((pkg) => {
+  const pkgDir = resolve(ROOT, "node_modules", pkg);
+  const pkgJsonPath = resolve(pkgDir, "package.json");
+  const licensePath = resolve(pkgDir, "LICENSE");
+  if (!existsSync(pkgJsonPath) || !existsSync(licensePath)) {
+    throw new Error(`Missing package.json or LICENSE for bundled extension dependency ${pkg}`);
+  }
+  const meta = JSON.parse(readFileSync(pkgJsonPath, "utf8")) as {
+    name?: string;
+    version?: string;
+    license?: string;
+    homepage?: string;
+    repository?: string | { url?: string };
+  };
+  const repoUrl = typeof meta.repository === "string" ? meta.repository : meta.repository?.url;
+  const headerLines = [
+    `Package: ${meta.name ?? pkg}${meta.version ? `@${meta.version}` : ""}`,
+    ...(meta.license ? [`License: ${meta.license}`] : []),
+    ...(meta.homepage ? [`Homepage: ${meta.homepage}`] : repoUrl ? [`Repository: ${repoUrl}`] : []),
+  ];
+  const body = readFileSync(licensePath, "utf8").trim();
+  return `${headerLines.join("\n")}\n\n${body}`;
+});
+const thirdPartyText = [
+  "devhq Chrome Extension — Third-Party Software Licenses",
+  "======================================================",
+  "",
+  "This extension bundles the following third-party open-source packages.",
+  "Their complete copyright notices and license texts are included below.",
+  "",
+  thirdPartySections.join("\n\n------------------------------------------------------------------------\n\n"),
+  "",
+].join("\n");
+writeFileSync(resolve(DIST, "THIRD_PARTY_LICENSES.txt"), thirdPartyText);
+
 writeFileSync(
   resolve(DIST, "build-info.json"),
   `${JSON.stringify({ buildId, version, versionName, extensionId }, null, 2)}\n`,

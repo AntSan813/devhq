@@ -5,8 +5,9 @@
  * - Tests pure DOM extraction & crop geometry helpers.
  */
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "fs";
-import { resolve } from "path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { dirname, join, resolve } from "path";
+import { tmpdir } from "os";
 import { Unicode11Addon } from "@xterm/addon-unicode11";
 import { annotationBadgeCenter, computeCropBox } from "../extension/src/annotate-image";
 import { compactOuterHtml, extractReactComponents, rectsIntersect, resolvePinMarkerPosition, unionRect } from "../extension/src/dom-extract";
@@ -125,7 +126,13 @@ import {
 import { selectionTarget } from "../extension/src/context-menus";
 import { openTabIndex } from "../extension/src/tab-focus";
 import { buildDiagnosticsScriptMatches } from "../src/core/chrome-diagnostics";
-import { computeChromeExtensionId, packExtensionDistZip, readExtensionBuildInfo } from "../src/core/chrome-extension-pkg";
+import {
+  computeChromeExtensionId,
+  computeExtensionBuildId,
+  EXTENSION_SHARED_INPUTS,
+  packExtensionDistZip,
+  readExtensionBuildInfo,
+} from "../src/core/chrome-extension-pkg";
 import {
   isLocalhostUrl,
   isLocalOrLanUrl,
@@ -226,10 +233,20 @@ describe("Chrome extension manifest & build", () => {
       "sidepanel.css",
       "xterm.css",
       "icons/icon.png",
+      "LICENSE",
+      "THIRD_PARTY_LICENSES.txt",
       "build-info.json",
     ]) {
       expect(existsSync(resolve(EXT, "dist", file))).toBe(true);
     }
+    const distLicense = readFileSync(resolve(EXT, "dist", "LICENSE"), "utf8");
+    expect(distLicense).toContain("MIT License");
+    const distThirdParty = readFileSync(resolve(EXT, "dist", "THIRD_PARTY_LICENSES.txt"), "utf8");
+    expect(distThirdParty).toContain("@xterm/xterm");
+    expect(distThirdParty).toContain("@xterm/addon-fit");
+    expect(distThirdParty).toContain("@xterm/addon-unicode11");
+    expect(distThirdParty).toContain("SourceLair Private Company");
+    expect(distThirdParty).toContain("Christopher Jeffrey");
     const info = readExtensionBuildInfo(resolve(EXT, "dist"));
     expect(info?.buildId).toMatch(/^[0-9a-f]{12}$/);
     expect(info?.versionName).toContain("beta");
@@ -249,11 +266,41 @@ describe("Chrome extension manifest & build", () => {
       [
         "python3",
         "-c",
-        "import sys, zipfile, io; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); assert z.testzip() is None; names=set(z.namelist()); assert {'manifest.json','background.js','sidepanel.js','content.js','page-diagnostics-main.js','agent-world.js','icons/icon.png','build-info.json'}.issubset(names)",
+        "import sys, zipfile, io; z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())); assert z.testzip() is None; names=set(z.namelist()); assert {'manifest.json','background.js','sidepanel.js','content.js','page-diagnostics-main.js','agent-world.js','icons/icon.png','LICENSE','THIRD_PARTY_LICENSES.txt','build-info.json'}.issubset(names)",
       ],
       { stdin: packed!.zip },
     );
     expect(pyCheck.exitCode).toBe(0);
+  });
+
+  test("computeExtensionBuildId fingerprints shared security/protocol modules and bun.lock", () => {
+    const scratch = join(tmpdir(), `devhq-ext-fp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+    try {
+      for (const rel of EXTENSION_SHARED_INPUTS) {
+        const dst = join(scratch, rel);
+        mkdirSync(dirname(dst), { recursive: true });
+        writeFileSync(dst, `initial:${rel}\n`);
+      }
+      mkdirSync(join(scratch, "extension/src"), { recursive: true });
+      writeFileSync(join(scratch, "extension/src/content.ts"), "export const x = 1;\n");
+      const baseline = computeExtensionBuildId(scratch);
+      for (const watched of [
+        "src/core/chrome-actions.ts",
+        "src/core/chrome-diagnostics.ts",
+        "src/core/chrome-protocol.ts",
+        "src/core/markdown.ts",
+        "bun.lock",
+        "LICENSE",
+      ]) {
+        const target = join(scratch, watched);
+        const before = readFileSync(target, "utf8");
+        writeFileSync(target, `${before}// changed\n`);
+        expect(computeExtensionBuildId(scratch)).not.toBe(baseline);
+        writeFileSync(target, before);
+      }
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
   });
   test("content script enforces closed Shadow DOM, isTrusted immediate-send, and slim Canvas v2 layout", () => {
     const contentSrc = readFileSync(resolve(EXT, "src", "content.ts"), "utf8");

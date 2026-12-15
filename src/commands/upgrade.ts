@@ -1,7 +1,7 @@
 import { spawnSync } from "child_process";
-import { existsSync } from "fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { homedir } from "os";
-import { join } from "path";
+import { join, resolve } from "path";
 import { pendingMigrationsForDir } from "../core/db";
 import { ancestors } from "../core/paths";
 import { DEVHQ_UNIT_NAME, hasExternalUnitOverrides, loadedUnitOwnsBin, parseSystemdShow, refreshLoadedUnit } from "./watch-unit";
@@ -65,6 +65,10 @@ export interface UpgradeOptions {
   skipDeps?: boolean;
   /** Skip refreshing/restarting the systemd user service (used by tests). */
   skipService?: boolean;
+  /** Injectable command runner for `bun install` in tests. */
+  runDeps?: (root: string) => { ok: boolean; stderr: string };
+  /** Injectable command runner for `bun extension/build.ts` in tests. */
+  runExtBuild?: (root: string) => { ok: boolean; stderr: string };
   /** Injectable command runner for systemctl calls in tests. */
   runSystemctl?: (args: string[]) => { ok: boolean; stdout?: string; stderr: string };
   /** Suppress informational output (used by tests). */
@@ -75,12 +79,34 @@ export interface UpgradeResult {
   before: string;
   after: string;
   branch: string;
-  /** True if HEAD didn't move — already up to date. */
+  /** True if HEAD didn't move and no incomplete upgrade needed repair. */
   noop: boolean;
+  /** True if this run repaired post-pull steps from an earlier partial upgrade. */
+  repaired?: boolean;
   /** True if the active systemd user unit for this install was restarted. */
   serviceRestarted?: boolean;
   /** Non-empty when new migrations stopped upgrade from restarting devhq.service (#28). */
   pendingMigrations?: string[];
+}
+
+/** Marker inside `.git/` (never dirties `git status`) recording an upgrade whose post-pull steps have not finished yet. */
+function pendingUpgradeMarker(root: string): string | null {
+  const r = git(["rev-parse", "--git-dir"], root);
+  if (!r.ok || !r.stdout) return null;
+  return join(resolve(root, r.stdout), "devhq-upgrade-pending");
+}
+
+function readPendingUpgrade(markerPath: string | null): { from: string; target: string } | null {
+  if (!markerPath || !existsSync(markerPath)) return null;
+  try {
+    const parsed = JSON.parse(readFileSync(markerPath, "utf8")) as { from?: unknown; target?: unknown };
+    if (typeof parsed.from === "string" && typeof parsed.target === "string") {
+      return { from: parsed.from, target: parsed.target };
+    }
+  } catch {
+    // Treat unreadable marker as pending repair so a retry finishes cleanly.
+  }
+  return { from: "", target: "" };
 }
 
 /**
@@ -142,8 +168,12 @@ export async function upgradeAt(root: string, opts: UpgradeOptions = {}): Promis
   }
   pullStep.done();
 
+  const markerPath = pendingUpgradeMarker(root);
+  const pendingBefore = readPendingUpgrade(markerPath);
   const after = git(["rev-parse", "HEAD"], root).stdout;
-  const noop = before === after;
+  const pulledNewCommits = before !== after;
+  const repaired = !pulledNewCommits && pendingBefore !== null;
+  const noop = !pulledNewCommits && !repaired;
 
   if (noop) {
     if (!opts.silent) {
@@ -153,28 +183,55 @@ export async function upgradeAt(root: string, opts: UpgradeOptions = {}): Promis
     return { before, after, branch, noop };
   }
 
+  if (markerPath) {
+    const recordedFrom = pendingBefore?.from || before;
+    try {
+      writeFileSync(markerPath, JSON.stringify({ from: recordedFrom, target: after }) + "\n");
+    } catch {
+      // Non-fatal if .git is read-only; upgrade steps still proceed.
+    }
+  }
+
+  if (repaired && !opts.silent) {
+    info("Previous upgrade did not finish post-pull steps; finishing repair now.");
+  }
+
   // ── bun install + Chrome extension build (deps/UI may have changed) ───────
   if (!opts.skipDeps) {
     const depsStep = sayStep("Installing dependencies");
-    const installed = spawnSync("bun", ["install", "--silent"], { cwd: root, encoding: "utf8" });
-    if (installed.status !== 0) {
+    const installed = opts.runDeps
+      ? opts.runDeps(root)
+      : (() => {
+          const r = spawnSync("bun", ["install", "--silent"], { cwd: root, encoding: "utf8" });
+          return { ok: r.status === 0, stderr: r.stderr?.trim() || "" };
+        })();
+    if (!installed.ok) {
       depsStep.fail();
       throw new DevhqError(
-        `bun install failed: ${installed.stderr?.trim() || "unknown error"}`,
+        `bun install failed: ${installed.stderr || "unknown error"}`,
         "BUN_INSTALL",
+        { hint: "Fix the error above and re-run `devhq upgrade` to finish installing dependencies and rebuilding." },
       );
     }
     depsStep.done();
 
-    if (existsSync(join(root, "extension", "build.ts"))) {
+    if (opts.runExtBuild || existsSync(join(root, "extension", "build.ts"))) {
       const extStep = sayStep("Building Chrome extension");
-      const built = spawnSync("bun", ["extension/build.ts"], { cwd: root, encoding: "utf8" });
-      if (built.status !== 0) {
+      const built = opts.runExtBuild
+        ? opts.runExtBuild(root)
+        : (() => {
+            const r = spawnSync("bun", ["extension/build.ts"], { cwd: root, encoding: "utf8" });
+            return { ok: r.status === 0, stderr: r.stderr?.trim() || "" };
+          })();
+      if (!built.ok) {
         extStep.fail();
-        warn(`Chrome extension build failed (non-fatal): ${built.stderr?.trim() || "unknown error"}`);
-      } else {
-        extStep.done();
+        throw new DevhqError(
+          `Chrome extension build failed: ${built.stderr || "unknown error"}`,
+          "EXT_BUILD",
+          { hint: "Fix the build error and re-run `devhq upgrade` to finish rebuilding the Chrome extension." },
+        );
       }
+      extStep.done();
     }
   }
 
@@ -253,12 +310,20 @@ export async function upgradeAt(root: string, opts: UpgradeOptions = {}): Promis
     }
   }
 
+  if (markerPath) {
+    rmSync(markerPath, { force: true });
+  }
+
   if (!opts.silent) {
     say();
-    const commitCount = git(["rev-list", "--count", `${before}..${after}`], root).stdout || "?";
-    success(
-      `Upgraded ${dim(`${before.slice(0, 8)} → ${after.slice(0, 8)}`)} (${commitCount} commit${commitCount === "1" ? "" : "s"})`,
-    );
+    if (repaired) {
+      success(`Finished repairing upgrade at ${dim(after.slice(0, 8))}`);
+    } else {
+      const commitCount = git(["rev-list", "--count", `${before}..${after}`], root).stdout || "?";
+      success(
+        `Upgraded ${dim(`${before.slice(0, 8)} → ${after.slice(0, 8)}`)} (${commitCount} commit${commitCount === "1" ? "" : "s"})`,
+      );
+    }
 
     whatsNext(
       "New code is live. If the help text or completion script changed, " +
@@ -276,6 +341,7 @@ export async function upgradeAt(root: string, opts: UpgradeOptions = {}): Promis
     after,
     branch,
     noop,
+    ...(repaired ? { repaired: true } : {}),
     serviceRestarted,
     ...(pendingMigrations.length > 0 ? { pendingMigrations } : {}),
   };

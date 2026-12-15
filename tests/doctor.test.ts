@@ -376,10 +376,21 @@ describe("harnesses", () => {
     expect(fixParts("Give admin its own hostname: set services.admin.hostname in /r/devhq.yaml.")).toMatchObject({ run: null });
   });
 
-  test("nowhere: install it", () => {
+  test("nowhere with no other harness installed: fails with install hint", () => {
     const r = checkHarness("agy", login());
     expect(r.state).toBe("failed");
-    expect(r.fix).toBe("Install agy, then check that a login shell finds it:\n/usr/bin/zsh -lc 'command -v agy'");
+    expect(r.fix).toContain("Install agy");
+    expect(r.fix).toContain("/usr/bin/zsh -lc 'command -v agy'");
+  });
+
+  test("optional uninstalled harness passes when at least one other harness is installed on login PATH", () => {
+    const claudeOk = harness("claude", { onLoginPath: "/u/bin/claude", version: ok("2.1.331 (Claude Code)") });
+    expect(checkHarness("claude", login(claudeOk)).state).toBe("passed");
+    const codexOpt = checkHarness("codex", login(claudeOk, harness("codex")));
+    expect(codexOpt.state).toBe("passed");
+    expect(codexOpt.detail).toContain("Not installed (optional — claude available)");
+    // Still fails if a harness IS installed on ownPath (misconfigured login PATH) or broken.
+    expect(checkHarness("pi", login(claudeOk, harness("pi", { onOwnPath: "/opt/pi/bin/pi" }))).state).toBe("failed");
   });
 
   test("a --version that fails is a failure", () => {
@@ -394,12 +405,13 @@ describe("harnesses", () => {
 });
 
 describe("gh", () => {
-  test("there and running passes; not on the PATH fails, saying what goes unknown, with how to install it and log in; a broken one fails", () => {
+  test("there and running passes; missing passes as optional; a broken binary fails", () => {
     expect(checkGh(ok({ bin: "/usr/bin/gh", version: ok("gh version 2.86.0 (2026-01-21)") }))).toEqual({ name: "gh", state: "passed", detail: "gh version 2.86.0 (2026-01-21) at /usr/bin/gh." });
     const missing = checkGh(ok({ bin: null, version: no("gh isn't on the PATH") }));
-    expect(missing).toMatchObject({ name: "gh", state: "failed" });
-    expect(missing.detail).toStartWith("gh isn't on the PATH. devhq asks GitHub about your pull requests");
-    expect(fixParts(missing.fix!)).toEqual({ say: "Install gh, GitHub's command line (https://cli.github.com), then log in:", run: "gh auth login" });
+    expect(missing).toMatchObject({ name: "gh", state: "passed" });
+    expect(missing.detail).toContain("Not installed (optional)");
+    expect(missing.detail).toContain("gh auth login");
+    expect(checkGh(ok({ bin: "/usr/bin/gh", version: no("exit 1") })).state).toBe("failed");
     expect(checkGh(ok({ bin: "/usr/bin/gh", version: no("exit 1") })).detail).toContain("`gh --version` failed: exit 1");
     expect(checkGh(no("x")).state).toBe("unknown");
   });

@@ -240,4 +240,89 @@ describe("upgradeAt", () => {
     expect(migCalls).toEqual([["show", "-p", showProps, "devhq.service"]]);
     expect(readFileSync(unitFile, "utf8")).toBe(beforeUnitText);
   });
+
+  test("retrying after a failed bun install or extension build runs repair steps instead of short-circuiting noop", async () => {
+    const { root, author } = makeFakeInstall();
+    pushNewCommit(author, "v-repair.txt", "repair\n");
+
+    let depsCalls = 0;
+    let extCalls = 0;
+    let shouldFailDeps = true;
+    let shouldFailExt = true;
+
+    // 1. Pull advances HEAD, bun install fails -> throws BUN_INSTALL and leaves pending marker in .git/.
+    await expect(
+      upgradeAt(root, {
+        silent: true,
+        skipService: true,
+        runDeps: () => {
+          depsCalls++;
+          return shouldFailDeps ? { ok: false, stderr: "network down" } : { ok: true, stderr: "" };
+        },
+        runExtBuild: () => {
+          extCalls++;
+          return shouldFailExt ? { ok: false, stderr: "bundler error" } : { ok: true, stderr: "" };
+        },
+      }),
+    ).rejects.toThrow(/bun install failed/);
+    expect(depsCalls).toBe(1);
+    expect(extCalls).toBe(0);
+    // Marker inside .git/ must NOT dirty git status!
+    expect(spawnSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).stdout.trim()).toBe("");
+
+    // 2. Retry when HEAD is already at the new commit: bun install succeeds, ext:build fails -> throws EXT_BUILD.
+    shouldFailDeps = false;
+    await expect(
+      upgradeAt(root, {
+        silent: true,
+        skipService: true,
+        runDeps: () => {
+          depsCalls++;
+          return { ok: true, stderr: "" };
+        },
+        runExtBuild: () => {
+          extCalls++;
+          return shouldFailExt ? { ok: false, stderr: "bundler error" } : { ok: true, stderr: "" };
+        },
+      }),
+    ).rejects.toThrow(/Chrome extension build failed/);
+    expect(depsCalls).toBe(2);
+    expect(extCalls).toBe(1);
+
+    // 3. Retry again once ext:build is fixed -> finishes repair cleanly and clears pending marker!
+    shouldFailExt = false;
+    const repaired = await upgradeAt(root, {
+      silent: true,
+      skipService: true,
+      runDeps: () => {
+        depsCalls++;
+        return { ok: true, stderr: "" };
+      },
+      runExtBuild: () => {
+        extCalls++;
+        return { ok: true, stderr: "" };
+      },
+    });
+    expect(repaired.noop).toBe(false);
+    expect(repaired.repaired).toBe(true);
+    expect(depsCalls).toBe(3);
+    expect(extCalls).toBe(2);
+
+    // 4. Subsequent run with nothing pending returns noop: true without re-running deps/ext.
+    const next = await upgradeAt(root, {
+      silent: true,
+      skipService: true,
+      runDeps: () => {
+        depsCalls++;
+        return { ok: true, stderr: "" };
+      },
+      runExtBuild: () => {
+        extCalls++;
+        return { ok: true, stderr: "" };
+      },
+    });
+    expect(next.noop).toBe(true);
+    expect(depsCalls).toBe(3);
+    expect(extCalls).toBe(2);
+  });
 });

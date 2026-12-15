@@ -2,23 +2,34 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "fs";
 import { join, basename, relative } from "path";
 import { isGitRepo, currentBranch } from "../core/git";
 import { generateRepoClaude } from "../core/claude";
-import { confirm, input, inputPort, select } from "../core/prompt";
+import { confirm, input, inputPort } from "../core/prompt";
 import { STATE_DIR_NAME } from "../core/layout";
+import { registerProject } from "../core/registry";
 import { ignoreStateDir } from "../core/workspace";
-import { log, step, success, info, warn, bold, dim, cyan, whatsNext, DevhqError } from "../ui";
+import { log, step, success, info, bold, dim, cyan, whatsNext, DevhqError } from "../ui";
 import { parseArgs } from "../core/args";
 
 // ── Service detection ───────────────────────────────────────────────────────
 
-interface DetectedService {
+export interface DetectedService {
   name: string;
   path: string;
   startCommand: string;
   port: number;
+  addressable: boolean;
   framework?: string;
 }
 
-function detectServices(projectRoot: string): DetectedService[] {
+export interface ServiceDef {
+  name: string;
+  path: string;
+  port: number;
+  addressable: boolean;
+  startCommand: string;
+  preStart?: string;
+}
+
+export function detectServices(projectRoot: string): DetectedService[] {
   const services: DetectedService[] = [];
   const seen = new Set<string>();
 
@@ -139,7 +150,7 @@ function detectServiceAt(dir: string, projectRoot: string): DetectedService | nu
         startCmd = "npm run dev";
       }
 
-      return { name, path: relPath, startCommand: startCmd, port, framework };
+      return { name, path: relPath, startCommand: startCmd, port, addressable: true, framework };
     } catch {
       // Malformed package.json
     }
@@ -147,14 +158,13 @@ function detectServiceAt(dir: string, projectRoot: string): DetectedService | nu
 
   // Python
   const pyProject = join(dir, "pyproject.toml");
-  const requirements = join(dir, "requirements.txt");
   const managePy = join(dir, "manage.py");
 
   if (existsSync(managePy)) {
     return {
       name, path: relPath,
       startCommand: "python manage.py runserver 0.0.0.0:{{port}}",
-      port: 8000, framework: "Django",
+      port: 8000, addressable: true, framework: "Django",
     };
   }
 
@@ -164,14 +174,14 @@ function detectServiceAt(dir: string, projectRoot: string): DetectedService | nu
       return {
         name, path: relPath,
         startCommand: "uvicorn main:app --host 0.0.0.0 --port {{port}} --reload",
-        port: 8000, framework: "FastAPI",
+        port: 8000, addressable: true, framework: "FastAPI",
       };
     }
     if (content.includes("flask")) {
       return {
         name, path: relPath,
         startCommand: "flask run --host 0.0.0.0 --port {{port}}",
-        port: 5000, framework: "Flask",
+        port: 5000, addressable: true, framework: "Flask",
       };
     }
   }
@@ -182,7 +192,7 @@ function detectServiceAt(dir: string, projectRoot: string): DetectedService | nu
     return {
       name, path: relPath,
       startCommand: "go run .",
-      port: 8080, framework: "Go",
+      port: 8080, addressable: true, framework: "Go",
     };
   }
 
@@ -192,7 +202,7 @@ function detectServiceAt(dir: string, projectRoot: string): DetectedService | nu
     return {
       name, path: relPath,
       startCommand: "cargo run",
-      port: 8080, framework: "Rust",
+      port: 8080, addressable: true, framework: "Rust",
     };
   }
 
@@ -224,12 +234,13 @@ function detectFromDockerCompose(projectRoot: string): DetectedService[] {
         // so just note that docker compose exists
       }
 
-      // If we found a compose file, suggest it as a service
+      // If we found a compose file, suggest it as a non-addressable service
       services.push({
         name: "docker",
         path: ".",
         startCommand: `docker compose -f ${file} up`,
         port: 5432, // common default for db services
+        addressable: false,
         framework: "Docker Compose",
       });
       break; // Only use the first compose file found
@@ -241,10 +252,49 @@ function detectFromDockerCompose(projectRoot: string): DetectedService[] {
   return services;
 }
 
+/** Render a valid `devhq.yaml` from detected/chosen project and service definitions. */
+export function renderDevhqYaml(opts: {
+  projectName: string;
+  workspacesDir: string;
+  baseBranch: string;
+  services: readonly ServiceDef[];
+}): string {
+  let yaml = `project:\n`;
+  yaml += `  name: ${quoteYaml(opts.projectName)}\n`;
+  yaml += `  workspaces_dir: ${quoteYaml(opts.workspacesDir)}\n`;
+  if (opts.baseBranch !== "main") {
+    yaml += `  base_branch: ${quoteYaml(opts.baseBranch)}\n`;
+  }
+  yaml += `\n`;
+  yaml += `services:\n`;
+
+  for (const svc of opts.services) {
+    yaml += `  ${svc.name}:\n`;
+    yaml += `    path: ${svc.path}\n`;
+    yaml += `    port: ${svc.port}\n`;
+    if (svc.addressable) {
+      yaml += `    addressable: true\n`;
+    }
+    if (svc.preStart) {
+      yaml += `    pre_start: ${quoteYaml(svc.preStart)}\n`;
+    }
+    yaml += `    start: ${quoteYaml(svc.startCommand)}\n`;
+    yaml += `    # env:\n`;
+    yaml += `    #   PORT: "{{port}}"\n`;
+    yaml += `\n`;
+  }
+  return yaml;
+}
+
 // ── Main ────────────────────────────────────────────────────────────────────
 
 export async function run(args: string[]) {
-  parseArgs(args, {}, "Usage: devhq init   (run inside a git repository)");
+  const { flags } = parseArgs(
+    args,
+    { yes: { kind: "boolean", alias: "y" } },
+    "Usage: devhq init [--yes]   (run inside a git repository)",
+  );
+  const nonInteractive = flags.yes === true;
   const cwd = process.cwd();
 
   if (!await isGitRepo(cwd)) {
@@ -262,7 +312,7 @@ export async function run(args: string[]) {
 
   const wsYamlPath = join(cwd, "devhq.yaml");
 
-  if (existsSync(wsYamlPath)) {
+  if (existsSync(wsYamlPath) && !nonInteractive) {
     const overwrite = await confirm(
       `${bold("devhq.yaml")} already exists. Overwrite?`,
       false
@@ -280,13 +330,13 @@ export async function run(args: string[]) {
   // ── Project settings ──────────────────────────────────────────────────────
 
   const defaultName = basename(cwd);
-  const projectName = await input("Project name", defaultName);
+  const projectName = nonInteractive ? defaultName : await input("Project name", defaultName);
 
   const defaultBranch = await currentBranch(cwd) || "main";
-  const baseBranch = await input("Base branch", defaultBranch);
+  const baseBranch = nonInteractive ? defaultBranch : await input("Base branch", defaultBranch);
 
   const defaultWsDir = `~/workspaces/${projectName}`;
-  const workspacesDir = await input("Workspaces directory", defaultWsDir);
+  const workspacesDir = nonInteractive ? defaultWsDir : await input("Workspaces directory", defaultWsDir);
 
   // ── Service detection ─────────────────────────────────────────────────────
 
@@ -306,63 +356,67 @@ export async function run(args: string[]) {
     log();
   }
 
-  // ── Build service list interactively ──────────────────────────────────────
-
-  interface ServiceDef {
-    name: string;
-    path: string;
-    port: number;
-    startCommand: string;
-    preStart?: string;
-  }
+  // ── Build service list ────────────────────────────────────────────────────
 
   const services: ServiceDef[] = [];
   let nextPort = 3000;
 
-  // Walk through detected services
-  for (const det of detected) {
-    const include = await confirm(
-      `Include ${bold(det.name)}?`,
-      true
-    );
-    if (!include) continue;
+  if (nonInteractive) {
+    for (const det of detected) {
+      services.push({
+        name: det.name,
+        path: det.path,
+        port: det.port,
+        addressable: det.addressable,
+        startCommand: det.startCommand,
+      });
+    }
+  } else {
+    // Walk through detected services
+    for (const det of detected) {
+      const include = await confirm(
+        `Include ${bold(det.name)}?`,
+        true
+      );
+      if (!include) continue;
 
-    const name = await input(`  Service name`, det.name);
-    const path = await input(`  Path`, det.path);
-    const port = await inputPort(`  Port`, det.port);
-    const startCommand = await input(`  Start command`, det.startCommand);
+      const name = await input(`  Service name`, det.name);
+      const path = await input(`  Path`, det.path);
+      const port = await inputPort(`  Port`, det.port);
+      const startCommand = await input(`  Start command`, det.startCommand);
 
-    const wantPreStart = await confirm(`  Add a pre_start hook? (e.g. npm install)`, false);
-    let preStart: string | undefined;
-    if (wantPreStart) {
-      preStart = await input(`  pre_start command`);
+      const wantPreStart = await confirm(`  Add a pre_start hook? (e.g. npm install)`, false);
+      let preStart: string | undefined;
+      if (wantPreStart) {
+        preStart = await input(`  pre_start command`);
+      }
+
+      services.push({ name, path, port, addressable: det.addressable, startCommand, preStart });
+      nextPort = Math.max(nextPort, port + 1);
+      log();
     }
 
-    services.push({ name, path, port, startCommand, preStart });
-    nextPort = Math.max(nextPort, port + 1);
-    log();
-  }
+    // Offer to add more
+    while (true) {
+      const addMore = await confirm("Add another service?", false);
+      if (!addMore) break;
 
-  // Offer to add more
-  while (true) {
-    const addMore = await confirm("Add another service?", false);
-    if (!addMore) break;
+      const name = await input("  Service name");
+      if (!name) break;
+      const path = await input("  Path", ".");
+      const port = await inputPort("  Port", nextPort);
+      const startCommand = await input("  Start command");
 
-    const name = await input("  Service name");
-    if (!name) break;
-    const path = await input("  Path", ".");
-    const port = await inputPort("  Port", nextPort);
-    const startCommand = await input("  Start command");
+      const wantPreStart = await confirm("  Add a pre_start hook?", false);
+      let preStart: string | undefined;
+      if (wantPreStart) {
+        preStart = await input("  pre_start command");
+      }
 
-    const wantPreStart = await confirm("  Add a pre_start hook?", false);
-    let preStart: string | undefined;
-    if (wantPreStart) {
-      preStart = await input("  pre_start command");
+      services.push({ name, path, port, addressable: true, startCommand, preStart });
+      nextPort = Math.max(nextPort, port + 1);
+      log();
     }
-
-    services.push({ name, path, port, startCommand, preStart });
-    nextPort = Math.max(nextPort, port + 1);
-    log();
   }
 
   // Must have at least one service
@@ -372,35 +426,16 @@ export async function run(args: string[]) {
       name: "app",
       path: ".",
       port: 3000,
+      addressable: true,
       startCommand: 'echo "TODO: add your start command"',
     });
   }
 
   // ── Generate devhq.yaml ──────────────────────────────────────────────────────
 
-  let yaml = `project:\n`;
-  yaml += `  name: ${projectName}\n`;
-  yaml += `  workspaces_dir: ${workspacesDir}\n`;
-  if (baseBranch !== "main") {
-    yaml += `  base_branch: ${baseBranch}\n`;
-  }
-  yaml += `\n`;
-  yaml += `services:\n`;
+  const yaml = renderDevhqYaml({ projectName, workspacesDir, baseBranch, services });
 
-  for (const svc of services) {
-    yaml += `  ${svc.name}:\n`;
-    yaml += `    path: ${svc.path}\n`;
-    yaml += `    port: ${svc.port}\n`;
-    if (svc.preStart) {
-      yaml += `    pre_start: ${quoteYaml(svc.preStart)}\n`;
-    }
-    yaml += `    start: ${quoteYaml(svc.startCommand)}\n`;
-    yaml += `    # env:\n`;
-    yaml += `    #   PORT: "{{port}}"\n`;
-    yaml += `\n`;
-  }
-
-  // ── Write files ───────────────────────────────────────────────────────────
+  // ── Write files & register project ────────────────────────────────────────
 
   log();
   const s1 = step("Writing devhq.yaml");
@@ -418,22 +453,24 @@ export async function run(args: string[]) {
     s2.done();
   }
 
+  const s3 = step(`Registering project ${bold(projectName)}`);
+  registerProject(projectName, cwd);
+  s3.done();
+
   log();
-  success(`Initialized ${bold(projectName)}`);
+  success(`Initialized and registered ${bold(projectName)}`);
   log();
   info(`Review ${cyan("devhq.yaml")} and adjust services/ports as needed.`);
 
   whatsNext(
-    "A devhq project is wired up here. The typical loop: make a workspace " +
-      "per branch, scope a ticket inside it (yourself, or hand off to Claude " +
-      "to draft and refine), then develop — bring services up, claude in for " +
-      "a pair, and watch tickets move on the Chart. Cleanup when " +
-      "shipped.",
+    "This repository is initialized and registered with devhq. Create a ticket, " +
+      "spin up a workspace (requires a pushed base branch on origin), start your " +
+      "services or coding agent, and open the Deck.",
     [
-      ["devhq workspace create feature-x", "create a workspace"],
-      [`devhq ticket new "your first ticket"`, "scope a ticket yourself"],
-      ["devhq claude feature-x", "have Claude scope or build"],
-      ["devhq serve", "the Deck and the Chart, at http://localhost:8558"],
+      [`devhq ticket new "your first ticket"`, "create a ticket in the SQLite ledger"],
+      ["devhq workspace create feature-x", "create an isolated worktree + ports"],
+      ["devhq start <ticket-slug>", "launch an agent in the ticket's workspace"],
+      ["devhq serve", "serve the Deck and Chart at http://127.0.0.1:8558"],
     ],
   );
   log();
@@ -442,7 +479,7 @@ export async function run(args: string[]) {
 /**
  * Quote a YAML value if it contains special characters.
  */
-function quoteYaml(value: string): string {
+export function quoteYaml(value: string): string {
   if (/[:{}&*?|>!%@`#\[\],]/.test(value) || value.includes("{{")) {
     // Use double quotes, escape internal double quotes
     return `"${value.replace(/"/g, '\\"')}"`;

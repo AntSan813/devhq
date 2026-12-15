@@ -511,12 +511,26 @@ export function checkHarness(name: HarnessName, login: Fact<LoginFacts>): CheckR
   const { shell, harnesses } = login.value;
   const h = harnesses.find((x) => x.name === name);
   if (!h?.onLoginPath) {
+    if (h?.onOwnPath) {
+      return failed(
+        name,
+        `${name} isn't on the login PATH: a clean \`${basename(shell)} -l\` doesn't find it.`,
+        `Add its folder in ${profileOf(shell)}:\nexport PATH="${dirname(h.onOwnPath)}:$PATH"`,
+      );
+    }
+    const installedOthers = harnesses
+      .filter((x) => x.name !== name && x.onLoginPath !== null)
+      .map((x) => x.name);
+    if (installedOthers.length > 0) {
+      return passed(
+        name,
+        `Not installed (optional — ${installedOthers.join(", ")} available). Install ${name} if you want to run \`--harness ${name}\`.`,
+      );
+    }
     return failed(
       name,
-      `${name} isn't on the login PATH: a clean \`${basename(shell)} -l\` doesn't find it.`,
-      h?.onOwnPath
-        ? `Add its folder in ${profileOf(shell)}:\nexport PATH="${dirname(h.onOwnPath)}:$PATH"`
-        : `Install ${name}, then check that a login shell finds it:\n${shell} -lc 'command -v ${name}'`,
+      `${name} isn't on the login PATH: a clean \`${basename(shell)} -l\` doesn't find it (no coding-agent harness found).`,
+      `Install ${name} (or another supported harness: ${HARNESSES.join(", ")}), then check that a login shell finds it:\n${shell} -lc 'command -v ${name}'`,
     );
   }
   if (!h.version?.ok) {
@@ -572,10 +586,9 @@ export function checkGh(gh: Fact<GhFacts>): CheckResult {
   if (!gh.ok) return unknown(name, `Couldn't check gh: ${gh.reason}`);
   const { bin, version } = gh.value;
   if (bin === null) {
-    return failed(
+    return passed(
       name,
-      "gh isn't on the PATH. devhq asks GitHub about your pull requests, their reviews and failed checks through it; without it they are unknown, and no Review card comes.",
-      "Install gh, GitHub's command line (https://cli.github.com), then log in:\ngh auth login",
+      "Not installed (optional). Install GitHub CLI (https://cli.github.com) and run `gh auth login` to track PRs, reviews, and CI checks on the Deck.",
     );
   }
   if (!version.ok) return failed(name, `gh is at ${bin}, but \`gh --version\` failed: ${version.reason}`, `Run ${bin} --version to see why, and reinstall gh if it's broken.`);
@@ -703,9 +716,15 @@ export function checkSkills(skills: Fact<SkillsFacts>): CheckResult {
   if (!agents) return passed(name, "No ~/.agents folder found (optional). Link devhq's skills anytime with `devhq skills link` if you use ~/.agents/skills.");
   if (inTheWay !== null) return failed(name, `${inTheWay}, so devhq links none of its skills there: it writes only into a real folder.`, "Make it a folder of its own, then: devhq skills link");
   const and = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+  const linked = links.filter((l) => l.state === "linked");
   const missing = links.filter((l) => l.state === "missing").map((l) => l.name);
   const foreign = links.flatMap((l) => (l.state === "foreign" ? [l] : []));
   const toolsMissing = (Object.keys(SKILL_TOOLS) as SkillTool[]).filter((t) => tools[t] === null);
+  // Merely having ~/.agents (e.g., from another agent tool) does not opt into devhq's bundled skills.
+  if (linked.length === 0 && foreign.length === 0) {
+    const toolsNote = toolsMissing.length > 0 ? ` (optional skill helpers not on PATH: ${toolsMissing.join(", ")})` : "";
+    return passed(name, `No devhq skills linked in ${dir} (optional). Run \`devhq skills link\` to install them${toolsNote}.`);
+  }
   if (missing.length === 0 && foreign.length === 0 && toolsMissing.length === 0) {
     const found = (Object.keys(SKILL_TOOLS) as SkillTool[]).map((t) => `${t} (${SKILL_TOOLS[t].for}) at ${tools[t]}`);
     return passed(name, `${dir} links devhq's ${count(links.length, "skill")}: ${links.map((l) => l.name).join(", ")}. What they run is on the PATH: ${and(found)}.`);

@@ -53,15 +53,18 @@ if [ -f "$UNIT_FILE" ] && grep -qxF "ExecStart=\"$BIN_SRC\" serve" "$UNIT_FILE";
 fi
 
 # ── 1. Remove the symlink (only if it points at this repo) ─────────────────────
+KEPT_OTHER_BIN=0
 if [ -L "$BIN_DEST" ]; then
   target="$(readlink "$BIN_DEST")"
   if [ "$target" = "$BIN_SRC" ]; then
     rm -f "$BIN_DEST"
     ok "removed symlink $BIN_DEST"
   else
+    KEPT_OTHER_BIN=1
     warn "leaving $BIN_DEST alone (points at $target, not this repo)"
   fi
 elif [ -e "$BIN_DEST" ]; then
+  KEPT_OTHER_BIN=1
   warn "leaving $BIN_DEST alone (not a symlink we created)"
 fi
 
@@ -81,13 +84,20 @@ strip_rc_block() {
       for (i = 1; i <= n; i++) print lines[i]
     }
   ' "$rc" > "$tmp"
-  mv "$tmp" "$rc"
+  # Overwrite through the target path instead of `mv` so dotfile symlinks
+  # (e.g. ~/.zshrc -> ~/dotfiles/zshrc) remain symlinks and keep permissions.
+  cat "$tmp" > "$rc"
+  rm -f "$tmp"
   ok "stripped devhq block from ${rc/#$HOME/~}"
 }
 
-strip_rc_block "$HOME/.zshrc"
-strip_rc_block "$HOME/.bashrc"
-strip_rc_block "$HOME/.bash_profile"
+if [ "$KEPT_OTHER_BIN" -eq 1 ]; then
+  warn "leaving shell integration in place (another devhq install owns $BIN_DEST)"
+else
+  strip_rc_block "$HOME/.zshrc"
+  strip_rc_block "$HOME/.bashrc"
+  strip_rc_block "$HOME/.bash_profile"
+fi
 
 # ── 3. Optionally purge user data ──────────────────────────────────────────────
 if [ "$PURGE" -eq 1 ]; then

@@ -59,8 +59,10 @@ function parseOptions(argv: string[]): { home: string | null; keep: boolean } {
   return { home, keep };
 }
 
-/** The account's home from the password database, which HOME may not be. */
+/** The account's home from the password database (Linux + macOS), which HOME may not be. */
 function accountHome(): string {
+  const perl = spawnSync("perl", ["-e", "print((getpwuid($<))[7])"], { encoding: "utf8" });
+  if (perl.status === 0 && perl.stdout.trim()) return perl.stdout.trim();
   const entry = spawnSync("getent", ["passwd", String(process.getuid?.() ?? "")], { encoding: "utf8" });
   return (entry.status === 0 && entry.stdout.split(":")[5]) || homedir();
 }
@@ -121,9 +123,10 @@ Bun.serve({
 });
 `,
   );
+  writeFileSync(join(repo, ".gitignore"), ".env\n.devhq/\n");
   const git = (...args: string[]) => spawnSync("git", args, { cwd: repo, encoding: "utf8" });
   git("init", "-q", "-b", "main");
-  git("add", "devhq.yaml", "server.ts");
+  git("add", "devhq.yaml", "server.ts", ".gitignore");
   git("-c", "user.email=exit@check.invalid", "-c", "user.name=exit check", "commit", "-q", "-m", "fixture");
   const remote = join(dir, `${PROJECT}.git`);
   spawnSync("git", ["init", "-q", "--bare", "-b", "main", remote]);
@@ -162,8 +165,12 @@ async function main(): Promise<number> {
       if (!step(`workspace create ${branch}`, r.status === 0, brief(r))) return 1;
       created.push(branch);
     }
-    // create seeds a root service's allocated port into the checkout's .env.
-    ports = dirs.map((d) => Number(readFileSync(join(d, ".env"), "utf8").match(/^PORT=(\d+)$/m)?.[1]));
+    // create seeds a root service's allocated port into the primary checkout's .env
+    // (folder layout puts the checkout at <ws>/<project>, flat worktrees at <ws>).
+    ports = dirs.map((d) => {
+      const envPath = existsSync(join(d, PROJECT, ".env")) ? join(d, PROJECT, ".env") : join(d, ".env");
+      return Number(readFileSync(envPath, "utf8").match(/^PORT=(\d+)$/m)?.[1]);
+    });
     const distinct = ports.every((p) => p > 0 && p !== declaredPort) && ports[0] !== ports[1];
     const allocation = `${BRANCHES.map((b, i) => `${b} → ${ports[i]}`).join(", ")} (devhq.yaml declares ${declaredPort})`;
     if (!step("each workspace has its own allocated port", distinct, allocation)) return 1;

@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import { existsSync } from "fs";
 import { CHECKOUT_TIMEOUT_MS, FETCH_TIMEOUT_MS, gitAsync, uncommittedCount } from "./git";
 import { primaryCheckout, type WorkspaceLocation } from "./layout";
@@ -46,9 +47,23 @@ export async function syncOne(
     const r = await gitAsync(dir, args, timeoutMs ? { timeoutMs } : {});
     return { ok: r.ok, output: `${r.stdout}${r.stderr}`.trim() };
   };
-  const popStash = async () => {
-    const list = await git(["stash", "list"]);
-    if (list.ok && list.output.includes(STASH_MESSAGE)) await git(["stash", "pop"], CHECKOUT_TIMEOUT_MS);
+  const findStashRef = async (marker: string): Promise<string | null> => {
+    const list = await git(["stash", "list", "--format=%gd%x09%s"]);
+    if (!list.ok || !list.output) return null;
+    for (const line of list.output.split("\n")) {
+      const tab = line.indexOf("\t");
+      if (tab === -1) continue;
+      const ref = line.slice(0, tab).trim();
+      const subject = line.slice(tab + 1);
+      if (ref && subject.includes(marker)) return ref;
+    }
+    return null;
+  };
+  const popOwnStash = async (marker: string): Promise<{ ok: true } | { ok: false; ref: string | null; output: string }> => {
+    const ref = await findStashRef(marker);
+    if (!ref) return { ok: false, ref: null, output: "auto-stash entry could not be found in git stash list" };
+    const popped = await git(["stash", "pop", ref], CHECKOUT_TIMEOUT_MS);
+    return popped.ok ? { ok: true } : { ok: false, ref, output: popped.output };
   };
   const head = await git(["rev-parse", "--abbrev-ref", "HEAD"]);
   const branch = head.ok ? head.output : "";
@@ -57,25 +72,30 @@ export async function syncOne(
     return { branch, dir, status: "skipped", reason: "directory missing" };
   }
 
-  // Handle uncommitted work
+  // Handle uncommitted work using a unique per-run stash marker so concurrent
+  // worktrees sharing the same repo never pop each other's stashes.
   const dirty = await uncommittedCount(dir);
-  let stashed = false;
+  let stashMarker: string | null = null;
   if (dirty > 0) {
     if (onDirty === "skip") {
       return { branch, dir, status: "skipped", reason: "uncommitted changes" };
     }
-    const stash = await git(["stash", "push", "--include-untracked", "-m", STASH_MESSAGE], CHECKOUT_TIMEOUT_MS);
+    const marker = `[devhq-sync:${randomBytes(6).toString("hex")}]`;
+    const stash = await git(["stash", "push", "--include-untracked", "-m", `${STASH_MESSAGE} ${marker}`], CHECKOUT_TIMEOUT_MS);
     if (!stash.ok) {
       return { branch, dir, status: "failed", reason: "stash failed" };
     }
-    stashed = true;
+    // Verify git actually created our stash (e.g., if working tree raced clean, don't pop someone else's stash).
+    if ((await findStashRef(marker)) !== null) {
+      stashMarker = marker;
+    }
   }
 
   if (fetch) {
     const fetchResult = await git(["fetch", "origin"], FETCH_TIMEOUT_MS);
     if (!fetchResult.ok) {
-      if (stashed) await popStash();
-      return { branch, dir, status: "failed", reason: "fetch failed" };
+      const popNote = stashMarker ? formatPopFailure(await popOwnStash(stashMarker)) : "";
+      return { branch, dir, status: "failed", reason: `fetch failed${popNote}` };
     }
   }
 
@@ -85,7 +105,20 @@ export async function syncOne(
   if (merge.ok) {
     const after = (await git(["rev-parse", "HEAD"])).output;
     const changed = before !== after;
-    if (stashed) await popStash();
+    if (stashMarker) {
+      const restored = await popOwnStash(stashMarker);
+      if (!restored.ok) {
+        const isConflict = /CONFLICT|could not restore|overwritten by merge/i.test(restored.output);
+        const kept = restored.ref ? ` (stash kept as ${restored.ref})` : "";
+        return {
+          branch,
+          dir,
+          status: isConflict ? "conflict" : "failed",
+          changed,
+          reason: `merged origin/${baseBranch}, but restoring stashed changes failed${kept}: ${restored.output.slice(0, 160)}`,
+        };
+      }
+    }
     return {
       branch,
       dir,
@@ -96,22 +129,28 @@ export async function syncOne(
 
   if (merge.output.includes("CONFLICT")) {
     await git(["merge", "--abort"]);
-    if (stashed) await popStash();
+    const popNote = stashMarker ? formatPopFailure(await popOwnStash(stashMarker)) : "";
     return {
       branch,
       dir,
       status: "conflict",
-      reason: "merge conflicts — resolve manually",
+      reason: `merge conflicts — resolve manually${popNote}`,
     };
   }
 
-  if (stashed) await popStash();
+  const popNote = stashMarker ? formatPopFailure(await popOwnStash(stashMarker)) : "";
   return {
     branch,
     dir,
     status: "failed",
-    reason: merge.output.slice(0, 200),
+    reason: `${merge.output.slice(0, 200)}${popNote}`,
   };
+}
+
+function formatPopFailure(res: { ok: true } | { ok: false; ref: string | null; output: string }): string {
+  if (res.ok) return "";
+  const kept = res.ref ? ` (stash kept as ${res.ref})` : "";
+  return `; failed to restore auto-stash${kept}: ${res.output.slice(0, 120)}`;
 }
 
 const STASH_MESSAGE = "devhq workspace sync: auto-stash";

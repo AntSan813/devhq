@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { fastForwardBaseBranch } from "../src/commands/sync";
+import { syncOne } from "../src/core/sync-one";
 
 /**
  * Sync tests need a full git setup with:
@@ -199,5 +200,62 @@ describe("sync: merge from origin/main", () => {
     // Positive control: a legitimate fast-forward on main succeeds cleanly.
     const good = fastForwardBaseBranch(repoDir, "main");
     expect(good.ok).toBe(true);
+  });
+
+  test("syncOne preserves unrelated stashes and reports conflict instead of synced when stash pop conflicts", async () => {
+    const wtPath = join(testBase, "wt-stash-conflict");
+    git(`worktree add -b feature/stash-conflict ${wtPath} main`);
+    const otherClone = join(testBase, "other-stash-conflict");
+    try {
+      // Seed a pre-existing unrelated user stash on the shared repo stash stack.
+      writeFileSync(join(repoDir, "unrelated-user-wip.txt"), "keep me\n");
+      git("stash push --include-untracked -m 'user manual stash'", repoDir);
+      const beforeList = git("stash list", repoDir);
+      expect(beforeList).toContain("user manual stash");
+
+      // Push an upstream change to README.md on origin/main.
+      git(`clone ${bareDir} ${otherClone}`, testBase);
+      writeFileSync(join(otherClone, "README.md"), "# upstream rewrite for stash conflict test\n");
+      git("add README.md", otherClone);
+      git("commit -m 'upstream rewrite readme'", otherClone);
+      git("push origin main", otherClone);
+
+      // Make a conflicting uncommitted edit to README.md in the worktree (uncommitted -> stashed by syncOne).
+      writeFileSync(join(wtPath, "README.md"), "# local uncommitted edit\n");
+
+      const res = await syncOne(wtPath, "main");
+      expect(res.status).toBe("conflict");
+      expect(res.reason).toContain("restoring stashed changes failed");
+
+      // Unrelated user stash MUST still be intact, and our auto-stash is preserved rather than dropped on conflict.
+      const afterList = git("stash list", repoDir);
+      expect(afterList).toContain("user manual stash");
+      expect(afterList).toContain("devhq workspace sync: auto-stash");
+    } finally {
+      git("reset --hard HEAD", wtPath);
+      git("stash clear", repoDir);
+      git(`worktree remove --force ${wtPath}`);
+      rmSync(otherClone, { recursive: true, force: true });
+    }
+  });
+
+  test("syncOne cleanly pops only its own stash when another stash exists on the stack", async () => {
+    const wtPath = join(testBase, "wt-stash-own");
+    git(`worktree add -b feature/stash-own ${wtPath} main`);
+    try {
+      writeFileSync(join(repoDir, "user-stash.txt"), "hands off\n");
+      git("stash push --include-untracked -m 'keep user stash'", repoDir);
+
+      writeFileSync(join(wtPath, "local-wip.txt"), "my uncommitted file\n");
+      const res = await syncOne(wtPath, "main");
+      expect(res.status === "synced" || res.status === "up-to-date").toBe(true);
+      expect(readFileSync(join(wtPath, "local-wip.txt"), "utf8")).toBe("my uncommitted file\n");
+      const list = git("stash list", repoDir);
+      expect(list).toContain("keep user stash");
+      expect(list).not.toContain("devhq workspace sync: auto-stash");
+    } finally {
+      git("stash clear", repoDir);
+      git(`worktree remove --force ${wtPath}`);
+    }
   });
 });

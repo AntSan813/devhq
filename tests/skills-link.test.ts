@@ -6,7 +6,7 @@
  * real ~/.agents.
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, symlinkSync, writeFileSync } from "fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "fs";
 import { join } from "path";
 import { resetDbPath } from "../src/core/db";
 import { checkSkills, type Fact, type SkillsFacts } from "../src/core/doctor";
@@ -294,7 +294,15 @@ describe("doctor's skills check", () => {
     expect(c.fix).toBe("Install what they run:\ncurl -LsSf https://astral.sh/uv/install.sh | sh\nsudo apt install jq");
   });
 
-  test("unknown without ~/.agents, where no harness looks for skills, or when it can't be read", () => {
+  test("passes cleanly when ~/.agents exists without any devhq skills linked yet, and passes without ~/.agents", () => {
+    const unlinked = checkSkills(
+      facts({
+        links: SHIPPED.map((n) => link(n, "missing")),
+        tools: { uv: null, jq: null },
+      }),
+    );
+    expect(unlinked.state).toBe("passed");
+    expect(unlinked.detail).toContain("No devhq skills linked");
     expect(checkSkills(facts({ agents: false }))).toMatchObject({ state: "passed", detail: "No ~/.agents folder found (optional). Link devhq's skills anytime with `devhq skills link` if you use ~/.agents/skills." });
     expect(checkSkills({ ok: false, reason: "EACCES" })).toMatchObject({ state: "unknown", detail: "Couldn't read ~/.agents/skills: EACCES" });
   });
@@ -312,7 +320,7 @@ describe("doctor's skills check", () => {
     expect([read.agents, read.links.map((l) => l.state), read.tools]).toEqual([true, LINKED, { uv: null, jq: null }]);
   });
 
-  test("devhq doctor --json fails it before the link, with the fix, and passes it after", () => {
+  test("devhq doctor --json passes with unlinked ~/.agents, fails when only partially linked, and passes once all skills are linked", () => {
     const e = setupE2E();
     mkdirSync(join(e.home, ".agents"), { recursive: true });
     const bin = join(e.home, "bin");
@@ -323,8 +331,15 @@ describe("doctor's skills check", () => {
     }
     const doctor = () => {
       const r = e.run(["doctor", "--json"], { env: { SHELL: "/bin/sh", PATH: `${bin}:${process.env.PATH}` } });
-      return (JSON.parse(r.stdout) as { checks: { name: string; state: string; fix?: string }[] }).checks.find((c) => c.name === "skills")!;
+      return (JSON.parse(r.stdout) as { checks: { name: string; state: string; detail?: string; fix?: string }[] }).checks.find((c) => c.name === "skills")!;
     };
+    // Empty ~/.agents without opting into devhq skills passes as optional.
+    expect(doctor()).toMatchObject({ state: "passed" });
+    // After linking all skills, doctor passes cleanly.
+    expect(e.run(["skills", "link"]).status).toBe(0);
+    expect(doctor().state).toBe("passed");
+    // Removing one linked skill makes it partially linked -> fails with the fix.
+    rmSync(join(e.home, ".agents", "skills", "review"));
     expect(doctor()).toMatchObject({ state: "failed", fix: "devhq links its skills only when you run it:\ndevhq skills link" });
     expect(e.run(["skills", "link"]).status).toBe(0);
     expect(doctor().state).toBe("passed");

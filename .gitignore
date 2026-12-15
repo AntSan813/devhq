@@ -11,7 +11,14 @@ dist/
 *.db
 *.db-wal
 *.db-shm
-# Per-workspace .env file written by `devhq svc start` for the addressable
-# ui service. Workspace-local; never source-controlled.
+# Per-workspace .env files and common local secret variants (keep templates tracked).
 .env
+.env.local
+.env.*.local
+.env.production
+.env.development
+.env.test
+!.env.example
+!.env.sample
+!.env.template
 extension/dist/

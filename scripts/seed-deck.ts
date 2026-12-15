@@ -17,8 +17,8 @@
  *
  * Refuses to run against the real account home directory.
  */
-import { mkdirSync, rmSync, writeFileSync } from "fs";
-import { join, resolve } from "path";
+import { existsSync, lstatSync, mkdirSync, realpathSync, rmSync, writeFileSync } from "fs";
+import { dirname, join, relative, resolve, sep } from "path";
 import { getDb } from "../src/core/db";
 import { recordGitHubAnswered, recordGitHubFailed } from "../src/core/github-status";
 import { appendEvent, type NewEvent } from "../src/core/ledger/events";
@@ -39,16 +39,70 @@ if (!STATES.includes(state)) {
   process.exit(2);
 }
 
-/** The account's own home, from the password database: bun's os.homedir() follows $HOME. */
+/**
+ * The account's own home from the OS password database (ignoring $HOME).
+ * Uses POSIX `getpwuid` via perl (present on both Linux and stock macOS),
+ * with `getent` and `python3` fallbacks.
+ */
 const realHome = (): string | null => {
-  const r = Bun.spawnSync(["getent", "passwd", String(process.getuid?.() ?? "")]);
-  return r.exitCode === 0 ? (r.stdout.toString().trim().split(":")[5] ?? null) : null;
+  const perl = Bun.spawnSync(["perl", "-e", "print((getpwuid($<))[7])"]);
+  if (perl.exitCode === 0) {
+    const out = perl.stdout.toString().trim();
+    if (out) return out;
+  }
+  const getent = Bun.spawnSync(["getent", "passwd", String(process.getuid?.() ?? "")]);
+  if (getent.exitCode === 0) {
+    const dir = getent.stdout.toString().trim().split(":")[5];
+    if (dir) return dir;
+  }
+  const py = Bun.spawnSync(["python3", "-c", "import os, pwd; print(pwd.getpwuid(os.getuid()).pw_dir)"]);
+  if (py.exitCode === 0) {
+    const out = py.stdout.toString().trim();
+    if (out) return out;
+  }
+  return null;
 };
+
+const safeReal = (p: string): string | null => {
+  try {
+    return realpathSync(p);
+  } catch {
+    return null;
+  }
+};
+
+const isSymlink = (p: string): boolean => {
+  try {
+    return lstatSync(p).isSymbolicLink();
+  } catch {
+    return false;
+  }
+};
+
+const isWithin = (child: string, parent: string): boolean =>
+  child === parent || child.startsWith(parent.endsWith(sep) ? parent : `${parent}${sep}`);
+
 const home = process.env.DEVHQ_HOME;
 const standins = process.env.DEVHQ_STANDIN_DIR;
 const real = realHome();
-if (!home || !real || resolve(home) === resolve(real) || resolve(process.env.HOME ?? "") !== resolve(home)) {
+if (!home || !real || resolve(process.env.HOME ?? "") !== resolve(home)) {
   console.error("seed-deck: set HOME and DEVHQ_HOME to the same scratch folder, never the real home.");
+  process.exit(1);
+}
+if (isSymlink(home)) {
+  console.error("seed-deck: refusing to run when HOME/DEVHQ_HOME is a symlink.");
+  process.exit(1);
+}
+const canonReal = safeReal(real) ?? resolve(real);
+const resolvedHome = resolve(home);
+const canonHome = existsSync(resolvedHome)
+  ? safeReal(resolvedHome)
+  : (() => {
+      const p = safeReal(dirname(resolvedHome));
+      return p ? join(p, relative(dirname(resolvedHome), resolvedHome)) : null;
+    })();
+if (!canonHome || canonHome === "/" || canonHome === canonReal || isWithin(canonReal, canonHome)) {
+  console.error("seed-deck: scratch HOME/DEVHQ_HOME resolves to (or above) the real account home; refusing destructive reset.");
   process.exit(1);
 }
 if (!standins) {
@@ -56,11 +110,36 @@ if (!standins) {
   process.exit(1);
 }
 
+/** Fence every destructive remove inside the scratch home and refuse symlinked targets or parents. */
+function safeRm(target: string): void {
+  const rel = relative(resolvedHome, target);
+  if (!rel || rel.startsWith("..") || rel.includes(`..${sep}`)) {
+    console.error(`seed-deck: refusing to delete path outside scratch home: ${target}`);
+    process.exit(1);
+  }
+  let cur = resolvedHome;
+  for (const part of rel.split(sep)) {
+    cur = join(cur, part);
+    if (isSymlink(cur)) {
+      console.error(`seed-deck: refusing to traverse or delete symlink inside scratch home: ${cur}`);
+      process.exit(1);
+    }
+  }
+  if (existsSync(target)) {
+    const canonTarget = safeReal(target);
+    if (!canonTarget || !isWithin(canonTarget, canonHome) || isWithin(canonReal, canonTarget)) {
+      console.error(`seed-deck: refusing to delete path resolving outside scratch home: ${target}`);
+      process.exit(1);
+    }
+  }
+  rmSync(target, { recursive: true, force: true });
+}
+
 // ── A fresh scratch home ────────────────────────────────────────────────────
-const devhq = join(home, ".devhq");
-for (const f of ["devhq.db", "devhq.db-wal", "devhq.db-shm", "cursors.json", "cache"]) rmSync(join(devhq, f), { recursive: true, force: true });
-rmSync(join(home, ".claude"), { recursive: true, force: true });
-for (const f of [".claude.json", ".codex", "repos", "ws", join(".devhq", "logs")]) rmSync(join(home, f), { recursive: true, force: true });
+const devhq = join(resolvedHome, ".devhq");
+for (const f of ["devhq.db", "devhq.db-wal", "devhq.db-shm", "cursors.json", "cache"]) safeRm(join(devhq, f));
+safeRm(join(resolvedHome, ".claude"));
+for (const f of [".claude.json", ".codex", "repos", "ws", join(".devhq", "logs")]) safeRm(join(resolvedHome, f));
 mkdirSync(devhq, { recursive: true });
 writeFileSync(join(devhq, "config.yaml"), `org: acme\n${process.env.SEED_PAIRING === "1" ? "require_pairing: true\n" : ""}`);
 mkdirSync(standins, { recursive: true });
